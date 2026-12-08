@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custo dos bolos de pote</title>
+<meta name="claude:search" content="Painel em tons de rosa que calcula o custo de cada bolo de pote e de cada pote de brownie a partir das notas de compra e das receitas. Mostra cards com o gasto total e o custo médio por pote, um gráfico de barras por sabor, a composição do custo e a tabela de compras por nota. Tem margem de lucro editável e preço de venda sugerido. Decorado com cobertura escorrendo, cupcake e granulados.">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #fff4f7; --surface: #ffffff; --ink: #3a1d2a; --ink-2: #8c5a6e;
+    --grid: #f8dde6; --axis: #eeb8ca; --border: rgba(214,51,108,0.16);
+    --bar: #d6336c; --bar-hover: #a61e4d; --muted-row: #fff0f5;
+    --accent: #c2255c; --accent-soft: #ffe3ec; --frosting: #f783ac; --cream: #fff8fb;
+    --warn-bg: #fff6e0; --warn-ink: #6b4a00; --warn: #fbb315;
+    --good-ink: #006c10; --shadow: 0 6px 20px rgba(214,51,108,0.08);
+    --sprinkles: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg opacity='.45'%3E%3Crect x='20' y='30' width='14' height='4' rx='2' fill='%23f783ac' transform='rotate(35 27 32)'/%3E%3Crect x='120' y='20' width='14' height='4' rx='2' fill='%2399e9f2' transform='rotate(-25 127 22)'/%3E%3Crect x='70' y='90' width='14' height='4' rx='2' fill='%23ffd43b' transform='rotate(70 77 92)'/%3E%3Crect x='150' y='120' width='14' height='4' rx='2' fill='%23b197fc' transform='rotate(15 157 122)'/%3E%3Crect x='30' y='140' width='14' height='4' rx='2' fill='%238ce99a' transform='rotate(-50 37 142)'/%3E%3Crect x='100' y='155' width='14' height='4' rx='2' fill='%23f783ac' transform='rotate(-10 107 157)'/%3E%3Ccircle cx='160' cy='60' r='2.5' fill='%23ffa8a8'/%3E%3Ccircle cx='55' cy='70' r='2.5' fill='%2374c0fc'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #1a1014; --surface: #26171e; --ink: #fbeaf0; --ink-2: #c99aae;
+      --grid: #3a2530; --axis: #5a3746; --border: rgba(255,182,206,0.14);
+      --bar: #f06595; --bar-hover: #ffa8c5; --muted-row: #301c25;
+      --accent: #e64980; --accent-soft: #4a2233; --frosting: #c2255c; --cream: #3a1f2b;
+      --warn-bg: #2a2210; --warn-ink: #f5d48a; --warn: #fbb315;
+      --good-ink: #53c556; --shadow: none;
+    }
+  }
+  :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #1a1014; --surface: #26171e; --ink: #fbeaf0; --ink-2: #c99aae;
+      --grid: #3a2530; --axis: #5a3746; --border: rgba(255,182,206,0.14);
+      --bar: #f06595; --bar-hover: #ffa8c5; --muted-row: #301c25;
+      --accent: #e64980; --accent-soft: #4a2233; --frosting: #c2255c; --cream: #3a1f2b;
+      --warn-bg: #2a2210; --warn-ink: #f5d48a; --warn: #fbb315;
+      --good-ink: #53c556; --shadow: none;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page) var(--sprinkles); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1, h2, .card .v { font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 20px 16px 48px; }
+
+  /* cabeçalho: cobertura escorrendo + cupcake */
+  .hero { position: relative; background: linear-gradient(160deg, var(--accent-soft), var(--cream)); border-radius: 22px;
+          border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 20px; overflow: hidden; }
+  .drip { display: block; width: 100%; height: 46px; }
+  .drip path { fill: var(--frosting); }
+  .hero-in { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 4px 24px 20px; flex-wrap: wrap; }
+  .kicker { display: inline-block; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent);
+            background: var(--surface); border-radius: 99px; padding: 3px 10px; margin-bottom: 8px; font-weight: 600; }
+  h1 { font-size: 30px; margin: 0 0 4px; color: var(--accent); }
+  .cupcake { width: 104px; height: 118px; flex: none; }
+  @media (max-width: 600px) { .hero-in { flex-wrap: nowrap; align-items: start; padding: 4px 16px 16px; } .hero .controls { padding: 0 16px 16px; } .cupcake { width: 56px; height: 64px; margin-top: 8px; } h1 { font-size: 24px; } }
+  .controls { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 0 24px 20px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .sub { color: var(--ink-2); font-size: 13px; margin: 0; }
+  label.margin { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500;
+                 background: var(--surface); padding: 6px 12px; border-radius: 99px; border: 1px solid var(--border); }
+  input[type=number] { width: 64px; padding: 4px 8px; font: inherit; border: 1px solid var(--axis);
+         border-radius: 99px; background: var(--surface); color: var(--ink); text-align: center; }
+  select { font: inherit; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--axis); background: var(--surface); color: var(--ink); cursor: pointer; }
+  button { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 99px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+  button:hover { filter: brightness(1.08); }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 18px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .card { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 22px 16px 14px; box-shadow: var(--shadow); overflow: hidden; }
+  .card::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 12px; background:
+      radial-gradient(circle at 10px 0, var(--frosting) 10px, transparent 10.5px) 0 0 / 20px 12px repeat-x; }
+  .card .ico { position: absolute; right: 14px; top: 18px; font-size: 26px; }
+  .card .k { font-size: 13px; color: var(--ink-2); }
+  .card .v { font-size: 28px; font-weight: 700; margin: 2px 0; color: var(--accent); }
+  .card .d { font-size: 12px; color: var(--ink-2); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+  .grid2 .panel { margin-bottom: 0; }
+  .head-row { display: flex; justify-content: space-between; align-items: start; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+  svg text { fill: var(--ink-2); font-size: 12px; }
+  svg .val { fill: var(--ink); font-variant-numeric: tabular-nums; }
+  svg .lbl { fill: var(--ink); }
+  .empty { color: var(--ink-2); font-size: 14px; padding: 24px 8px; text-align: center; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  th { color: var(--accent); font-weight: 600; font-size: 13px; background: var(--accent-soft); border-bottom: 0; }
+  th:first-child { border-radius: 10px 0 0 10px; } th:last-child { border-radius: 0 10px 10px 0; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scroll { overflow-x: auto; margin-top: 10px; }
+  tr.nota td { background: var(--muted-row); font-weight: 500; }
+  tr.terceiro td { color: var(--ink-2); }
+  tr.terceiro td.n { text-decoration: line-through; }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--axis); color: var(--ink-2); margin-left: 6px; text-decoration: none; white-space: nowrap; }
+  a.tag { color: var(--accent); border-color: var(--accent); }
+  .tag.pend { border-color: var(--warn); color: var(--warn-ink); background: var(--warn-bg); }
+  .tag.ok { border-color: var(--good-ink); color: var(--good-ink); }
+  .alerts { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--warn); border-radius: 16px; padding: 12px 16px; margin-bottom: 16px; }
+  .alerts h2 { font-size: 15px; display: flex; gap: 8px; align-items: center; }
+  .alerts ul { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+  .loader { border: 2px dashed var(--frosting); background: var(--surface); border-radius: 18px; padding: 20px; text-align: center; margin-bottom: 16px; }
+  .ingr { font-size: 13px; color: var(--ink-2); }
+  a { color: var(--accent); }
+  #tip { position: fixed; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+         box-shadow: 0 6px 18px rgba(166,30,77,.18); border-radius: 12px; padding: 8px 10px; font-size: 13px; display: none; z-index: 10; max-width: 260px; }
+  #tip b { display: block; color: var(--accent); }
+  footer { font-size: 13px; color: var(--ink-2); }
+  footer li { margin-bottom: 4px; }
+  .tchau { text-align: center; color: var(--accent); font-size: 14px; margin-top: 8px; font-weight: 600; }
+  .precos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 14px; margin-top: 12px; }
+  .preco { border: 1px solid var(--border); border-radius: 16px; padding: 16px; background: linear-gradient(170deg, var(--accent-soft), var(--surface) 55%); }
+  .preco h3 { margin: 0 0 8px; font: 600 17px/1.2 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; }
+  .preco .big { font: 700 clamp(30px, 6vw, 40px)/1.05 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; color: var(--accent); }
+  .preco .big small { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+  .preco dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 12px 0; font-size: 14px; }
+  .preco dt { color: var(--ink-2); } .preco dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .preco .redondo { background: var(--surface); border: 1px dashed var(--frosting); border-radius: 12px; padding: 8px 10px; font-size: 14px; }
+  .preco table { margin-top: 10px; font-size: 13px; }
+  .preco th, .preco td { padding: 5px 6px; }
+  .preco tr.atual td { font-weight: 700; color: var(--accent); }
+  a.atalho { display: inline-block; font-weight: 600; padding: 8px 16px; border-radius: 99px; background: var(--surface); color: var(--accent); border: 1px solid var(--accent); text-decoration: none; }
+  .gate { text-align: center; padding: 36px 20px; }
+  .gate .ico { font-size: 44px; }
+  .gate h2 { margin: 8px 0; color: var(--accent); }
+  .gate p { color: var(--ink-2); max-width: 520px; margin: 6px auto; }
+  .eu { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border);
+        border-radius: 99px; padding: 4px 12px 4px 4px; font-size: 14px; font-weight: 500; }
+  .eu img { width: 28px; height: 28px; border-radius: 50%; }
+  .abas { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .abas button { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); padding: 8px 14px; min-height: 40px; }
+  .abas button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 10px 12px; margin-top: 14px;
+          background: var(--muted-row); border: 1px dashed var(--frosting); border-radius: 16px; padding: 14px; }
+  .form h3 { grid-column: 1 / -1; margin: 0; font: 600 16px/1.2 ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif; color: var(--accent); }
+  .form label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+  .form input, .form select { font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--axis);
+          background: var(--surface); color: var(--ink); min-height: 42px; width: 100%; }
+  .form input:focus, .form select:focus, button:focus-visible, .abas button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .form .acoes { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .form .acoes .msg { font-size: 13px; color: var(--ink-2); }
+  .form .acoes .msg.erro { color: #c92a2a; }
+  button.sec { background: var(--surface); color: var(--accent); border: 1px solid var(--accent); }
+  button.mini { padding: 4px 10px; font-size: 13px; min-height: 32px; }
+  button.perigo { background: #c92a2a; }
+  .quem { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+  .quem b { color: var(--ink); font-weight: 600; }
+  .senha-form { display: grid; gap: 10px; max-width: 320px; margin: 16px auto 0; text-align: left; }
+  .senha-form label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+  .senha-form input { font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--axis);
+          background: var(--surface); color: var(--ink); min-height: 44px; width: 100%; }
+  .senha-form input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .senha-form .msg { font-size: 13px; color: var(--ink-2); min-height: 1.2em; }
+  .senha-form .msg.erro { color: #c92a2a; }
+  .senha-form .linha { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .perfil-btn { display: grid; gap: 2px; text-align: left; padding: 14px 16px; border-radius: 16px; font-size: 16px; }
+  .perfil-btn span { font-size: 12px; font-weight: 400; opacity: .85; }
+  .link-btn { background: none; border: 0; color: var(--accent); text-decoration: underline; padding: 4px 0; font-weight: 500; }
+  .hist { list-style: none; padding: 0; margin: 10px 0 0; }
+  .hist li { display: flex; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--grid); font-size: 14px; align-items: start; }
+  .hist img { width: 28px; height: 28px; border-radius: 50%; flex: none; }
+  .hist .t { color: var(--ink-2); font-size: 12px; }
+  .hist .det { color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <svg class="drip" viewBox="0 0 1200 46" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 0H1200V14C1170 14 1165 38 1140 38S1110 14 1080 14 1040 30 1010 30 975 14 940 14 905 42 880 42 850 14 820 14 790 26 760 26 730 14 700 14 670 36 645 36 615 14 585 14 555 30 525 30 495 14 465 14 430 40 405 40 375 14 345 14 315 26 285 26 255 14 225 14 195 34 170 34 140 14 110 14 80 28 55 28 25 14 0 14Z"/>
+    </svg>
+    <div class="hero-in">
+      <div>
+        <span class="kicker">🧁 Bolos de pote · controle de custos</span>
+        <h1>Custo dos bolos de pote</h1>
+        <p class="sub" id="fonte">Carregando os CSVs…</p>
+      </div>
+      <svg class="cupcake" viewBox="0 0 104 118" aria-hidden="true">
+        <path d="M18 64h68l-9 50H27z" fill="#f783ac"/>
+        <path d="M30 64l4 50M44 64l2 50M58 64l-2 50M72 64l-4 50" stroke="#e64980" stroke-width="4"/>
+        <ellipse cx="52" cy="62" rx="40" ry="12" fill="#fff0f6"/>
+        <ellipse cx="52" cy="48" rx="32" ry="12" fill="#ffdeeb"/>
+        <ellipse cx="52" cy="35" rx="22" ry="10" fill="#fff0f6"/>
+        <path d="M52 14c6 0 10 6 10 12H42c0-6 4-12 10-12z" fill="#ffdeeb"/>
+        <circle cx="52" cy="11" r="8" fill="#e03131"/>
+        <path d="M52 3c2-4 6-5 9-4" stroke="#2f9e44" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <rect x="30" y="44" width="7" height="3" rx="1.5" fill="#74c0fc" transform="rotate(30 33 45)"/>
+        <rect x="62" y="40" width="7" height="3" rx="1.5" fill="#ffd43b" transform="rotate(-20 65 41)"/>
+        <rect x="45" y="56" width="7" height="3" rx="1.5" fill="#8ce99a" transform="rotate(60 48 57)"/>
+        <rect x="70" y="58" width="7" height="3" rx="1.5" fill="#b197fc" transform="rotate(10 73 59)"/>
+        <rect x="40" y="30" width="7" height="3" rx="1.5" fill="#e64980" transform="rotate(-40 43 31)"/>
+        <rect x="22" y="60" width="7" height="3" rx="1.5" fill="#ffd43b" transform="rotate(-15 25 61)"/>
+      </svg>
+    </div>
+    <div class="controls">
+      <label class="margin">💗 Margem de lucro
+        <input type="number" id="margem" value="50" min="0" step="5"> %
+      </label>
+      <span class="eu" id="eu" hidden></span>
+      <button type="button" class="sec" id="btnSair" hidden>🔒 Sair</button>
+      <a class="atalho" href="#sugestao">💰 Sugestão de preço</a>
+      <button id="btnPasta" type="button">📂 Abrir pasta…</button>
+      <input type="file" id="pickPasta" webkitdirectory directory multiple hidden>
+      <input type="file" id="pickArqs" accept=".csv,image/*" multiple hidden>
+    </div>
+  </header>
+
+  <section class="panel gate" id="gate" hidden>
+    <div class="ico" aria-hidden="true">🔐</div>
+    <h2 id="gateTit">Verificando seu login…</h2>
+    <p id="gateTxt">Só quem foi convidado para este dashboard consegue ver os custos.</p>
+    <form class="senha-form" id="senhaForm" hidden novalidate></form>
+  </section>
+
+  <div id="conteudo">
+
+  <div id="loader" class="loader" hidden>
+    <p><b>O navegador não deixou ler os CSVs sozinho</b> (acontece ao abrir o arquivo direto do computador).</p>
+    <p>Clique em <b>Abrir pasta…</b> e escolha a pasta <code>bolo-de-pote</code>, ou
+      <a href="#" id="linkArqs">selecione os arquivos .csv</a> (e as fotos das notas, para os links funcionarem).</p>
+  </div>
+
+  <section class="panel" id="importar" hidden>
+    <h2>📥 Importar os dados iniciais</h2>
+    <p class="sub">O banco ainda está vazio. Escolha os arquivos <code>compras.csv</code>, <code>receitas.csv</code>, <code>embalagens.csv</code> e <code>custos_fixos.csv</code> da pasta bolo-de-pote (no computador é mais fácil). Só o João vê este quadro.</p>
+    <p style="margin:12px 0 0"><button type="button" id="btnImport">📂 Escolher os CSVs…</button>
+      <input type="file" id="pickImport" accept=".csv,text/csv" multiple hidden> <span class="msg" id="msgImport" role="status"></span></p>
+  </section>
+
+  <div id="alerts" class="alerts" hidden></div>
+
+  <section class="cards" id="cards"></section>
+
+  <section class="panel" id="sugestao">
+    <h2>💰 Sugestão de preço de venda</h2>
+    <p class="sub" id="sugSub">Preço = custo por pote × (1 + margem). Mude a margem no topo da página e tudo se recalcula.</p>
+    <div class="precos" id="precos"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <div class="head-row"><div><h2>🧁 Custo por pote, por sabor</h2><p class="sub">R$ por pote · sabores incompletos aparecem marcados</p></div></div>
+      <div id="chartSabores"></div>
+    </section>
+    <section class="panel">
+      <div class="head-row">
+        <div><h2>🍫 Composição do custo</h2><p class="sub" id="compSub">R$ por pote, por item</p></div>
+        <select id="selSabor" aria-label="Escolher sabor"></select>
+      </div>
+      <div id="chartComp"></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>🎂 Sabores</h2>
+    <p class="sub">Custo do lote = ingredientes + embalagens + custos divididos por potes (quando informados). Preço sugerido = custo por pote × (1 + margem).</p>
+    <div class="scroll"><table id="tabSabores"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>🥄 Preço por grama/ml de cada ingrediente</h2>
+    <p class="sub">Média ponderada das compras do grupo (itens de outras pessoas não entram). Use estes nomes na coluna <code>ingrediente</code> de receitas.csv.</p>
+    <div class="scroll"><table id="tabIngr"></table></div>
+  </section>
+
+  <section class="panel">
+    <h2>🧾 Compras por nota</h2>
+    <p class="sub">Itens riscados são de outra pessoa e ficam fora de todos os cálculos.</p>
+    <div class="scroll"><table id="tabCompras"></table></div>
+  </section>
+
+  <section class="panel" id="editar" hidden>
+    <h2>✏️ Adicionar ou alterar dados</h2>
+    <p class="sub">Tudo o que for adicionado, alterado ou apagado fica registrado com o nome de quem fez.</p>
+    <div class="abas" id="abas" role="group" aria-label="Escolher tabela"></div>
+    <div class="scroll"><table id="tabEdit"></table></div>
+    <form class="form" id="form" novalidate></form>
+  </section>
+
+  <section class="panel" id="perfis" hidden>
+    <h2>👥 Perfis</h2>
+    <p class="sub">Quem pode entrar no dashboard. Só o João cria, altera ou desativa perfis. Quem não tem perfil ativo fica na tela de espera, e cada perfil entra com a própria senha.</p>
+    <p style="margin:10px 0 0"><button type="button" class="sec mini" id="btnTrocarSenha">🔑 Trocar minha senha</button></p>
+    <div class="scroll"><table id="tabPerfis"></table></div>
+    <p class="sub" id="perfisAviso" hidden style="margin-top:10px">🔒 Só o João pode criar perfis. Se precisar de um perfil novo, peça para ele.</p>
+    <form class="form" id="formPerfil" novalidate hidden></form>
+  </section>
+
+  <section class="panel" id="historico" hidden>
+    <h2>📜 Histórico de alterações</h2>
+    <p class="sub">As 60 alterações mais recentes, de quem fez e quando.</p>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <footer class="panel">
+    <h2>📌 Premissas do cálculo</h2>
+    <ul id="premissas">
+      <li>Preço de cada ingrediente = total pago ÷ quantidade comprada (em g, ml ou unidade), somando todas as notas.</li>
+      <li>Quando a receita traz <code>custo_informado</code>, esse valor é usado no lugar do preço calculado das notas.</li>
+      <li>Descontos da nota são divididos igualmente por unidade do item.</li>
+      <li>Margem aplicada sobre o custo (markup): com 50%, um pote de R$ 4,00 sai por R$ 6,00.</li>
+      <li>Unidades aceitas em receitas.csv: g, kg, mg, ml, l, un, duzia e emb (embalagem inteira: lata, caixa, pacote).</li>
+      <li>Ingrediente sem compra registrada ou com unidade incompatível fica <b>pendente</b>: o sabor aparece como incompleto e não entra nos cards.</li>
+      <li id="notaEstim" hidden></li>
+    </ul>
+    <p class="tchau">🍰 Boas vendas! 🧁</p>
+  </footer>
+  </div>
+</div>
+<div id="tip" role="tooltip"></div>
+
+<script>window.SITE = { publico: true };</script>
+<script>
+"use strict";
+const ARQS = ["compras.csv", "receitas.csv", "embalagens.csv", "custos_fixos.csv"];
+const state = { csv: {}, fotos: {}, origem: "" };
+
+/* ---------- utilidades ---------- */
+const brl = v => (v == null || !isFinite(v)) ? "—" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const num = (v, d = 2) => (v == null || !isFinite(v)) ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const chave = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+function pnum(s) {
+  s = String(s ?? "").trim().replace(/^R\$\s*/, "").replace(/%$/, "");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+function parseCSV(txt) {
+  txt = txt.replace(/^﻿/, "");
+  const first = txt.split(/\r?\n/)[0] || "";
+  const sep = (first.split(";").length >= first.split(",").length) ? ";" : ",";
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) {
+      if (c === '"' && txt[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') q = false;
+      else cell += c;
+    } else if (c === '"') q = true;
+    else if (c === sep) { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && txt[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += c;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  const head = (rows.shift() || []).map(h => chave(h).replace(/ /g, "_"));
+  return rows.filter(r => r.some(c => c.trim() !== ""))
+             .map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] ?? "").trim()])));
+}
+
+/* ---------- unidades ---------- */
+const UN = {
+  g: ["g", 1], grama: ["g", 1], gramas: ["g", 1], kg: ["g", 1000], mg: ["g", 0.001],
+  ml: ["ml", 1], l: ["ml", 1000], litro: ["ml", 1000], litros: ["ml", 1000],
+  un: ["un", 1], und: ["un", 1], unidade: ["un", 1], unidades: ["un", 1],
+  duzia: ["un", 12], dz: ["un", 12],
+};
+const EMB = new Set(["emb", "embalagem", "lata", "pacote", "pct", "caixa", "cx", "vidro", "garrafa"]);
+
+/* ---------- cálculo ---------- */
+function calcular() {
+  const compras = state.csv["compras.csv"] || [];
+  const receitas = state.csv["receitas.csv"] || [];
+  const embs = state.csv["embalagens.csv"] || [];
+  const fixos = state.csv["custos_fixos.csv"] || [];
+  const margem = (pnum(document.getElementById("margem").value) ?? 0) / 100;
+  const pend = [];
+
+  // ingredientes: preço por unidade base
+  const ingr = {};
+  let totalGrupo = 0, totalTerceiros = 0;
+  compras.forEach((r, i) => {
+    const pago = pnum(r.valor_pago);
+    const terceiro = chave(r.de_quem) === "terceiro";
+    if (chave(r.status) === "pendente" || pago == null) {
+      pend.push(`compras.csv linha ${i + 2} (${r.descricao_nota || r.ingrediente || "?"}): marcada como pendente ou sem valor pago — fora do cálculo até ser revisada.`);
+      return;
+    }
+    if (terceiro) { totalTerceiros += pago; return; }
+    totalGrupo += pago;
+    const nome = r.ingrediente || r.descricao_nota;
+    const u = UN[chave(r.unidade_base)];
+    const qtd = pnum(r.quantidade), cont = pnum(r.conteudo_por_unidade);
+    if (!u || qtd == null || cont == null) {
+      pend.push(`compras.csv linha ${i + 2} (${nome}): falta quantidade, conteúdo por unidade ou unidade base (g, ml ou un).`);
+      return;
+    }
+    const k = chave(nome);
+    const it = ingr[k] ||= { nome, base: u[0], qtdBase: 0, pago: 0, embalagens: 0, categoria: r.categoria || "" };
+    if (it.base !== u[0]) { pend.push(`compras.csv linha ${i + 2} (${nome}): unidade base diferente de outras compras do mesmo ingrediente.`); return; }
+    it.qtdBase += qtd * cont * u[1];
+    it.pago += pago;
+    it.embalagens += qtd;
+  });
+  Object.values(ingr).forEach(it => { it.preco = it.pago / it.qtdBase; it.porEmb = it.qtdBase / it.embalagens; });
+
+  // embalagens
+  const embOk = [], embFalta = [];
+  embs.forEach(e => {
+    const c = pnum(e.custo_unitario), q = pnum(e.qtd_por_pote);
+    if (!e.item) return;
+    if (c == null || q == null) embFalta.push(e.item);
+    else embOk.push({ item: e.item, custo: c, qtd: q, aplica: chave(e.aplica_a || "todos").split("|").map(s => s.trim()) });
+  });
+  if (embFalta.length) pend.push(`Embalagens sem custo ou quantidade por pote: ${embFalta.join(", ")} — ainda não entram no custo.`);
+
+  // custos fixos
+  const fixOk = [], fixFalta = [];
+  fixos.forEach(f => {
+    const v = pnum(f.valor), d = pnum(f.dividir_por_potes);
+    if (!f.item) return;
+    if (v == null || !d) fixFalta.push(f.item);
+    else fixOk.push({ item: f.item, porPote: v / d, aplica: chave(f.aplica_a || "todos").split("|").map(s => s.trim()) });
+  });
+  if (fixFalta.length) pend.push(`Custos a dividir por potes sem valor ou sem nº de potes: ${fixFalta.join(", ")} — ficam fora do custo até serem completados.`);
+
+  // receitas
+  const sabores = {}, estimados = [];
+  receitas.forEach((r, i) => {
+    if (!r.sabor) return;
+    const s = sabores[chave(r.sabor)] ||= { nome: r.sabor, linhas: [], potes: [], pend: [] };
+    const p = pnum(r.potes_por_lote); if (p != null) s.potes.push(p);
+    if (!r.ingrediente) return;
+    const L = { ingrediente: r.ingrediente, qtd: pnum(r.quantidade), un: r.unidade, custo: null, motivo: "", informado: false,
+                estimado: /estimativa/i.test(r.observacao || "") };
+    if (L.estimado) estimados.push(`${r.ingrediente} (${s.nome})`);
+    const it = ingr[chave(r.ingrediente)];
+    const uk = chave(r.unidade);
+    const inf = pnum(r.custo_informado);
+    if (inf != null) { L.custo = inf; L.informado = true; }
+    else if (L.qtd == null) L.motivo = "quantidade em branco";
+    else if (!it) L.motivo = "sem preço (não há compra com esse nome)";
+    else if (EMB.has(uk)) L.custo = L.qtd * it.porEmb * it.preco;
+    else if (!UN[uk]) L.motivo = `unidade "${r.unidade}" não reconhecida (use g, ml ou un)`;
+    else if (UN[uk][0] !== it.base) L.motivo = `unidade ${r.unidade} não combina com ${it.base} da compra`;
+    else L.custo = L.qtd * UN[uk][1] * it.preco;
+    if (L.motivo) s.pend.push(`${L.ingrediente}: ${L.motivo}`);
+    s.linhas.push(L);
+  });
+  const lista = Object.values(sabores).map(s => {
+    const potesUnicos = [...new Set(s.potes)];
+    const potes = potesUnicos.length === 1 ? potesUnicos[0] : null;
+    if (!potesUnicos.length) s.pend.push("potes_por_lote em branco");
+    else if (potesUnicos.length > 1) s.pend.push(`potes_por_lote diferente entre as linhas (${potesUnicos.join(", ")})`);
+    else if (potes <= 0) s.pend.push("potes_por_lote precisa ser maior que zero");
+    const ingrLote = s.linhas.reduce((a, l) => a + (l.custo || 0), 0);
+    const embPorPote = embOk.filter(e => e.aplica.includes("todos") || e.aplica.includes(chave(s.nome)))
+                            .map(e => ({ item: e.item, porPote: e.custo * e.qtd }));
+    const embLote = potes ? embPorPote.reduce((a, e) => a + e.porPote, 0) * potes : 0;
+    const fixS = fixOk.filter(f => f.aplica.includes("todos") || f.aplica.includes(chave(s.nome)));
+    const fixLote = potes ? fixS.reduce((a, f) => a + f.porPote, 0) * potes : 0;
+    const lote = ingrLote + embLote + fixLote;
+    const porPote = potes > 0 ? lote / potes : null;
+    const completo = s.pend.length === 0;
+    if (!completo) pend.push(`Sabor "${s.nome}" incompleto — ${s.pend.join("; ")}.`);
+    const comp = potes ? [
+      ...s.linhas.filter(l => l.custo != null).map(l => ({ nome: l.ingrediente, valor: l.custo / potes, tipo: "Ingrediente" })),
+      ...embPorPote.map(e => ({ nome: e.item, valor: e.porPote, tipo: "Embalagem" })),
+      ...fixS.map(f => ({ nome: f.item, valor: f.porPote, tipo: "Custo dividido por potes" })),
+    ] : s.linhas.filter(l => l.custo != null).map(l => ({ nome: l.ingrediente, valor: l.custo, tipo: "Ingrediente" }));
+    return { ...s, potes, ingrLote, embLote, fixLote, lote, porPote, completo, comp,
+             preco: porPote != null ? porPote * (1 + margem) : null };
+  });
+  if (!receitas.length) pend.unshift("receitas.csv está vazio: preencha as receitas para calcular o custo por pote.");
+  return { ingr, totalGrupo, totalTerceiros, lista, pend, margem, embOk, fixOk, compras, estimados };
+}
+
+/* ---------- desenho ---------- */
+const tip = document.getElementById("tip");
+function showTip(ev, html) {
+  tip.innerHTML = html; tip.style.display = "block";
+  const x = Math.min(ev.clientX + 14, innerWidth - tip.offsetWidth - 8);
+  const y = Math.min(ev.clientY + 14, innerHeight - tip.offsetHeight - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+const hideTip = () => tip.style.display = "none";
+
+function barras(el, dados, { tipFn, labelW = 150 } = {}) {
+  // dados: [{nome, valor, nota}]
+  if (!dados.length) { el.innerHTML = `<div class="empty">Sem dados ainda.</div>`; return; }
+  const W = Math.max(el.clientWidth, 300), rowH = 30, barH = 18, top = 4, valW = 92;
+  const H = top + dados.length * rowH + 4;
+  const max = Math.max(...dados.map(d => d.valor || 0)) || 1;
+  const plotW = W - labelW - valW;
+  let svg = `<svg width="${W}" height="${H}" role="img">`;
+  svg += `<line x1="${labelW}" x2="${labelW}" y1="0" y2="${H}" stroke="var(--axis)" />`;
+  dados.forEach((d, i) => {
+    const y = top + i * rowH, w = Math.max((d.valor || 0) / max * plotW, 1);
+    const nome = d.nome.length > 22 ? d.nome.slice(0, 21) + "…" : d.nome;
+    svg += `<g class="hit" data-i="${i}">
+      <rect x="0" y="${y}" width="${W}" height="${rowH}" fill="transparent"/>
+      <text class="lbl" x="${labelW - 8}" y="${y + rowH / 2 + 4}" text-anchor="end">${esc(nome)}${d.nota ? " *" : ""}</text>
+      <path class="bar" d="M${labelW + 1},${y + (rowH - barH) / 2} h${Math.max(w - 4, 0)} a4,4 0 0 1 4,4 v${barH - 8} a4,4 0 0 1 -4,4 h${-Math.max(w - 4, 0)} z" fill="var(--bar)" ${d.nota ? 'opacity="0.45"' : ""}/>
+      <text class="val" x="${labelW + w + 6}" y="${y + rowH / 2 + 4}">${brl(d.valor)}</text>
+    </g>`;
+  });
+  svg += `</svg>`;
+  el.innerHTML = svg;
+  el.querySelectorAll("g.hit").forEach(g => {
+    const d = dados[+g.dataset.i], bar = g.querySelector(".bar");
+    g.addEventListener("mousemove", ev => { bar.setAttribute("fill", "var(--bar-hover)"); showTip(ev, tipFn(d)); });
+    g.addEventListener("mouseleave", () => { bar.setAttribute("fill", "var(--bar)"); hideTip(); });
+  });
+}
+
+function render() {
+  const R = calcular();
+  const completos = R.lista.filter(s => s.completo && s.porPote != null);
+
+  // alertas
+  const al = document.getElementById("alerts");
+  if (R.pend.length) {
+    al.hidden = false;
+    al.innerHTML = `<h2><span aria-hidden="true">⚠</span> Pendências e lacunas (${R.pend.length})</h2><ul>${R.pend.map(p => `<li>${esc(p)}</li>`).join("")}</ul>`;
+  } else al.hidden = true;
+
+  // nota sobre estimativas aprovadas (não é pendência)
+  const ne = document.getElementById("notaEstim");
+  ne.hidden = !R.estimados.length;
+  ne.textContent = R.estimados.length ? `Valores estimados (preços da região, aprovados por vocês): ${[...new Set(R.estimados.map(e => e.replace(/ \(.*\)$/, "")))].join(", ")}. Quando tiverem o preço real, é só trocar em receitas.csv.` : "";
+
+  // sugestão de preço
+  const elP = document.getElementById("precos"), mg = R.margem;
+  const redondo = v => Math.ceil(v * 2 - 1e-9) / 2;
+  document.getElementById("sugSub").textContent = `Com margem de ${num(mg * 100, 0)}% sobre o custo. Mude a margem no topo da página e tudo se recalcula.`;
+  const comPreco = R.lista.filter(s => s.porPote != null);
+  elP.innerHTML = comPreco.length ? comPreco.map(s => {
+    const r = redondo(s.preco), mr = (r / s.porPote - 1) * 100;
+    const margens = [...new Set([30, 50, 70, 100, Math.round(mg * 100)])].sort((a, b) => a - b);
+    return `<article class="preco">
+      <h3>${esc(s.nome)}${s.completo ? "" : ` <span class="tag pend">⚠ incompleto</span>`}</h3>
+      <div class="big">${brl(s.preco)} <small>por pote</small></div>
+      <dl>
+        <dt>Custo por pote</dt><dd>${brl(s.porPote)}</dd>
+        <dt>Lucro por pote</dt><dd>${brl(s.preco - s.porPote)}</dd>
+        <dt>Lucro por receita (${s.potes} potes)</dt><dd>${brl((s.preco - s.porPote) * s.potes)}</dd>
+      </dl>
+      <div class="redondo">🪙 Preço redondo: <b>${brl(r)}</b> → lucro de ${brl(r - s.porPote)} por pote (margem de ${num(mr, 0)}%)</div>
+      <table><thead><tr><th>Margem</th><th class="n">Preço</th><th class="n">Lucro/pote</th></tr></thead><tbody>
+        ${margens.map(m => `<tr class="${m === Math.round(mg * 100) ? "atual" : ""}"><td>${m}%</td><td class="n">${brl(s.porPote * (1 + m / 100))}</td><td class="n">${brl(s.porPote * m / 100)}</td></tr>`).join("")}
+      </tbody></table>
+    </article>`;
+  }).join("") : `<div class="empty">Preencha receitas.csv com o rendimento de cada sabor para ver a sugestão de preço.</div>`;
+
+  // cards
+  const media = completos.length ? completos.reduce((a, s) => a + s.porPote, 0) / completos.length : null;
+  const ord = [...completos].sort((a, b) => b.porPote - a.porPote);
+  const card = (k, v, d, ico) => `<div class="card"><span class="ico" aria-hidden="true">${ico}</span><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const nNotas = new Set(R.compras.map(c => c.arquivo_origem)).size;
+  document.getElementById("cards").innerHTML =
+    card("Total gasto em compras", brl(R.totalGrupo), `${nNotas} nota(s) · ${brl(R.totalTerceiros)} de outras pessoas fora da conta`, "🛒") +
+    card("Custo médio por pote", brl(media), completos.length ? `média simples de ${completos.length} sabor(es) completo(s)` : "preencha receitas.csv", "🧁") +
+    card("Sabor mais caro", ord.length ? esc(ord[0].nome) : "—", ord.length ? `${brl(ord[0].porPote)} por pote` : "sem sabores completos", "🎂") +
+    card("Sabor mais barato", ord.length ? esc(ord.at(-1).nome) : "—", ord.length ? `${brl(ord.at(-1).porPote)} por pote` : "sem sabores completos", "🍪");
+
+  // gráfico por sabor
+  const ds = R.lista.filter(s => s.porPote != null).sort((a, b) => b.porPote - a.porPote)
+    .map(s => ({ nome: s.nome, valor: s.porPote, nota: !s.completo, s }));
+  const elS = document.getElementById("chartSabores");
+  if (!R.lista.length) elS.innerHTML = `<div class="empty">Nenhum sabor em receitas.csv ainda.</div>`;
+  else barras(elS, ds, { tipFn: d => `<b>${esc(d.nome)}</b>Custo por pote: ${brl(d.valor)}<br>Preço sugerido: ${brl(d.s.preco)}<br>Lote: ${brl(d.s.lote)} · ${d.s.potes} potes${d.nota ? "<br><i>* incompleto: há ingrediente pendente</i>" : ""}` });
+
+  // seletor e composição
+  const sel = document.getElementById("selSabor"), atual = sel.value;
+  sel.innerHTML = R.lista.length ? R.lista.map(s => `<option value="${esc(chave(s.nome))}">${esc(s.nome)}</option>`).join("") : `<option>—</option>`;
+  if (R.lista.some(s => chave(s.nome) === atual)) sel.value = atual;
+  const sab = R.lista.find(s => chave(s.nome) === sel.value);
+  const elC = document.getElementById("chartComp");
+  if (!sab) elC.innerHTML = `<div class="empty">Escolha um sabor depois de preencher receitas.csv.</div>`;
+  else {
+    const tot = sab.comp.reduce((a, c) => a + (c.valor || 0), 0), por = sab.potes ? "pote" : "lote";
+    document.getElementById("compSub").textContent = `R$ por ${por}, por item · ${sab.nome}${sab.potes ? "" : " (falta o rendimento: mostrando o lote inteiro)"}${sab.completo ? "" : " · incompleto"}`;
+    barras(elC, [...sab.comp].sort((a, b) => b.valor - a.valor),
+      { tipFn: d => `<b>${esc(d.nome)}</b>${d.tipo}<br>${brl(d.valor)} por ${por}<br>${num(tot ? d.valor / tot * 100 : 0, 1)}% do custo conhecido` });
+  }
+
+  // tabela de sabores
+  const tS = document.getElementById("tabSabores");
+  tS.innerHTML = `<thead><tr><th>Sabor</th><th>Ingredientes do lote</th><th class="n">Custo do lote</th><th class="n">Potes</th><th class="n">Custo/pote</th><th class="n">Preço sugerido</th><th class="n">Lucro/pote</th><th>Situação</th></tr></thead><tbody>` +
+    (R.lista.length ? R.lista.map(s => `<tr>
+      <td><b>${esc(s.nome)}</b></td>
+      <td class="ingr">${s.linhas.map(l => `${esc(l.ingrediente)} ${l.qtd != null ? num(l.qtd, l.qtd % 1 ? 1 : 0) : "?"} ${esc(l.un)} (${l.custo != null ? brl(l.custo) + (l.estimado ? " estimado" : l.informado ? " informado" : "") : "pendente"})`).join(" · ")}
+        ${s.embLote ? `<br>Embalagens: ${brl(s.embLote)}` : ""}${s.fixLote ? ` · Outros custos: ${brl(s.fixLote)}` : ""}</td>
+      <td class="n">${brl(s.lote)}</td><td class="n">${s.potes ?? "—"}</td>
+      <td class="n"><b>${brl(s.porPote)}</b></td><td class="n">${brl(s.preco)}</td>
+      <td class="n">${s.preco != null ? brl(s.preco - s.porPote) : "—"}</td>
+      <td>${s.completo ? `<span class="tag ok">✓ completo</span>` : `<span class="tag pend" title="${esc(s.pend.join("; "))}">⚠ pendente</span>`}</td>
+    </tr>`).join("") : `<tr><td colspan="8" class="empty">receitas.csv está vazio — veja o README para o formato.</td></tr>`) + `</tbody>`;
+
+  // tabela de ingredientes
+  const tI = document.getElementById("tabIngr");
+  const its = Object.values(R.ingr).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const base = b => b === "g" ? ["por kg", 1000] : b === "ml" ? ["por litro", 1000] : ["por unidade", 1];
+  tI.innerHTML = `<thead><tr><th>Ingrediente (nome para a receita)</th><th class="n">Comprado</th><th class="n">Pago</th><th class="n">Preço por ${"g/ml/un"}</th><th class="n">Equivale a</th></tr></thead><tbody>` +
+    its.map(it => `<tr><td>${esc(it.nome)}${chave(it.categoria) === "outros" ? `<span class="tag">outros</span>` : ""}</td>
+      <td class="n">${num(it.qtdBase, 0)} ${it.base}</td><td class="n">${brl(it.pago)}</td>
+      <td class="n">R$ ${num(it.preco, 4)}/${it.base}</td>
+      <td class="n">${brl(it.preco * base(it.base)[1])} ${base(it.base)[0]}</td></tr>`).join("") + `</tbody>`;
+
+  // compras por nota
+  const tC = document.getElementById("tabCompras");
+  const porNota = {};
+  R.compras.forEach(c => (porNota[c.arquivo_origem || "(sem arquivo)"] ||= []).push(c));
+  let h = `<thead><tr><th>Item</th><th>Descrição na nota</th><th>Ingrediente</th><th class="n">Qtd</th><th class="n">Unitário</th><th class="n">Desconto</th><th class="n">Pago</th></tr></thead><tbody>`;
+  Object.entries(porNota).forEach(([arq, itens]) => {
+    const f = itens[0];
+    const grupo = itens.filter(i => chave(i.de_quem) !== "terceiro" && chave(i.status) !== "pendente").reduce((a, i) => a + (pnum(i.valor_pago) || 0), 0);
+    const href = state.fotos[arq.split("/").pop()] || encodeURI(arq);
+    h += `<tr class="nota"><td colspan="7">${esc(f.data)} · ${esc(f.estabelecimento)} · total da nota ${brl(pnum(f.total_nota))} · <b>do grupo ${brl(grupo)}</b>
+      ${window.SITE && SITE.publico ? "" : `<a class="tag" href="${esc(href)}" target="_blank" rel="noopener">ver foto ↗</a>`}</td></tr>`;
+    itens.forEach(i => {
+      const t = chave(i.de_quem) === "terceiro", p = chave(i.status) === "pendente";
+      h += `<tr class="${t ? "terceiro" : ""}"><td>${esc(i.item_nf)}</td>
+        <td>${esc(i.descricao_nota)}${t ? `<span class="tag">outra pessoa</span>` : ""}${p ? `<span class="tag pend">⚠ pendente</span>` : ""}</td>
+        <td>${esc(i.ingrediente)}</td>
+        <td class="n">${num(pnum(i.quantidade), 0)} ${esc(i.unidade_nf)}</td>
+        <td class="n">${brl(pnum(i.valor_unitario))}</td>
+        <td class="n">${pnum(i.desconto) ? brl(pnum(i.desconto)) : ""}</td>
+        <td class="n">${brl(pnum(i.valor_pago))}</td></tr>`;
+    });
+  });
+  tC.innerHTML = h + `</tbody>`;
+}
+
+/* ---------- modo online: login da conta Claude + dados no banco ---------- */
+const TABS = {
+  receitas: { arq: "receitas.csv", nome: "🎂 Receitas", item: r => `${r.sabor || "?"} · ${r.ingrediente || "?"}`,
+    cols: ["sabor", "ingrediente", "quantidade", "unidade", "potes_por_lote", "custo_informado"],
+    campos: [["sabor", "Sabor"], ["ingrediente", "Ingrediente (mesmo nome das compras)"], ["quantidade", "Quantidade", "num"],
+      ["unidade", "Unidade", ["g", "kg", "mg", "ml", "l", "un", "duzia", "emb"]], ["potes_por_lote", "Potes por receita", "num"],
+      ["custo_informado", "Custo informado em R$ (opcional)", "num"], ["observacao", "Observação"]] },
+  compras: { arq: "compras.csv", nome: "🧾 Compras", item: r => `${r.descricao_nota || r.ingrediente || "?"} (${r.data || "sem data"})`,
+    cols: ["data", "descricao_nota", "ingrediente", "quantidade", "valor_pago", "de_quem"],
+    campos: [["data", "Data (dd/mm/aaaa)"], ["estabelecimento", "Mercado"], ["descricao_nota", "Descrição na nota"],
+      ["ingrediente", "Ingrediente"], ["categoria", "Categoria", ["ingrediente", "outros"]], ["quantidade", "Quantidade comprada", "num"],
+      ["unidade_nf", "Unidade na nota (Un, PC, kg...)"], ["conteudo_por_unidade", "Conteúdo de cada unidade", "num"],
+      ["unidade_base", "Unidade do conteúdo", ["g", "ml", "un"]], ["valor_unitario", "Valor unitário (R$)", "num"],
+      ["desconto", "Desconto (R$)", "num"], ["valor_pago", "Valor pago no item (R$)", "num"], ["de_quem", "De quem", ["grupo", "terceiro"]],
+      ["status", "Situação", ["ok", "pendente"]], ["total_nota", "Total da nota (R$)", "num"], ["arquivo_origem", "Foto da nota (arquivo)"],
+      ["observacao", "Observação"]] },
+  embalagens: { arq: "embalagens.csv", nome: "🥡 Embalagens", item: r => r.item || "?",
+    cols: ["item", "custo_unitario", "qtd_por_pote", "aplica_a"],
+    campos: [["item", "Item"], ["custo_unitario", "Custo de 1 unidade (R$)", "num"], ["qtd_por_pote", "Quantas por pote", "num"],
+      ["aplica_a", "Vale para (todos ou nome do sabor)"], ["observacao", "Observação"]] },
+  custos_fixos: { arq: "custos_fixos.csv", nome: "🧁 Outros custos", item: r => r.item || "?",
+    cols: ["item", "valor", "dividir_por_potes", "aplica_a"],
+    campos: [["item", "Item"], ["valor", "Valor (R$)", "num"], ["dividir_por_potes", "Dividir por quantos potes", "num"],
+      ["aplica_a", "Vale para (todos ou nome do sabor)"], ["observacao", "Observação"]] },
+};
+const ON = { db: null, user: null, meId: null, dono: false, rows: {}, hist: [], aba: "receitas", editId: null, perfis: [], acessos: [], perfilEdit: null, dadosOn: false, perfisOk: false, senhas: {}, senhasOk: false, modoSenha: null, erros: 0, bloqueadoAte: 0 };
+const quando = iso => { const d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }); };
+async function perfis(ids) {
+  const u = [...new Set(ids.filter(Boolean))];
+  return (ON.user && u.length) ? await ON.user.profiles(u) : {};
+}
+const perfilDe = id => id ? ON.perfis.find(p => p.conta === id && p.ativo !== "não") : null;
+const nomeDe = (ps, id) => { const pf = perfilDe(id) || (id ? ON.perfis.find(p => p.conta === id) : null); return (pf && pf.nome) || (id && ps[id] && ps[id].name) || (id ? "Alguém do grupo" : "—"); };
+
+function gate(tit, txt, ico = "🔐") {
+  const g = document.getElementById("gate");
+  g.hidden = false; g.querySelector(".ico").textContent = ico;
+  document.getElementById("gateTit").textContent = tit;
+  document.getElementById("gateTxt").textContent = txt;
+  document.getElementById("conteudo").hidden = true;
+}
+
+async function iniciarOnline() {
+  document.getElementById("btnPasta").hidden = true;
+  gate("Verificando seu login…", "Só quem foi convidado para este dashboard consegue ver os custos.");
+  const [db, user] = await Promise.all([claude.use("db"), claude.use("user")]);
+  if (!db) return gate("Entre na sua conta do Claude", "Este dashboard é fechado: faça login no Claude com a conta que foi convidada e abra o link de novo.", "🔒");
+  const acesso = user ? await user.canEdit() : false;
+  if (!acesso) return gate("Esta conta não tem acesso", "Você está logado, mas esta conta não foi convidada como Editor. Peça para o João te convidar pelo menu Compartilhar.", "🔒");
+  ON.db = db; ON.user = user;
+  const me = await user.me(); ON.meId = me.id; ON.dono = await user.isOwner(); ON.me = me;
+  // registra a visita, para o João poder ligar esta conta a um perfil
+  if (me.id) db.doc("acessos/" + me.id).set({ id: me.id, ultimo_acesso: new Date().toISOString() }).catch(() => {});
+  gate("Conferindo seu perfil…", "Só entra quem tem um perfil criado pelo João.");
+  db.collection("perfis").onSnapshot(snap => {
+    ON.perfis = snap.docs.map(d => ({ ...d.data(), _id: d.id }))
+      .sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"));
+    ON.perfisOk = true; liberar(); renderPerfis(); renderEditor(); renderHist();
+  }, e => gate("Não foi possível conferir seu perfil", "Tente abrir a página de novo em alguns minutos (" + e.code + ").", "⚠️"));
+  db.collection("acessos").onSnapshot(snap => { ON.acessos = snap.docs.map(d => d.data()); renderPerfis(); }, () => {});
+  // o João lê todas (só o hash); cada pessoa só a própria
+  db.collection("senhas").onSnapshot(snap => {
+    ON.senhas = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+    ON.senhasOk = true; liberar(); renderPerfis();
+  }, () => { ON.senhasOk = true; liberar(); });
+  document.getElementById("btnSair").onclick = () => { travar(); liberar(); };
+  document.getElementById("btnTrocarSenha").onclick = () => { ON.modoSenha = "trocar"; liberar(); };
+}
+
+function liberar() {
+  if (!ON.perfisOk || !ON.senhasOk) return;
+  const meu = perfilDe(ON.meId);
+  document.getElementById("senhaForm").hidden = true;
+  if (!ON.dono && !meu) {
+    document.getElementById("eu").hidden = true; document.getElementById("btnSair").hidden = true;
+    return gate("Aguardando o João criar seu perfil", "Seu login funcionou! Agora o João precisa criar o seu perfil na aba Perfis. Depois disso esta página abre sozinha.", "🧁");
+  }
+  if (meu) {
+    const minha = ON.senhas[ON.meId];
+    document.getElementById("eu").hidden = true; document.getElementById("btnSair").hidden = true;
+    if (!minha) return telaSenha("criar", meu);
+    if (ON.modoSenha === "trocar") return telaSenha("trocar", meu);
+    if (!desbloqueado(minha)) return telaSenha("entrar", meu);
+  }
+  document.getElementById("btnSair").hidden = !meu;
+  document.getElementById("btnTrocarSenha").hidden = !meu;
+  const eu = document.getElementById("eu");
+  eu.hidden = false; eu.innerHTML = `${ON.me.avatarUrl ? `<img alt="" src="${esc(ON.me.avatarUrl)}">` : "👤"}<span></span>`;
+  eu.querySelector("span").textContent = (meu && meu.nome) || ON.me.name || "Você";
+  document.getElementById("gate").hidden = true;
+  ["conteudo", "editar", "perfis", "historico"].forEach(id => document.getElementById(id).hidden = false);
+  if (!ON.dadosOn) { ON.dadosOn = true; iniciarDados(); }
+}
+
+/* ---------- senha de cada perfil ---------- */
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function hashSenha(senha, salt, iter) {
+  const chave = await crypto.subtle.importKey("raw", new TextEncoder().encode(senha), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: Uint8Array.from(atob(salt), c => c.charCodeAt(0)), iterations: iter }, chave, 256);
+  return b64(bits);
+}
+const chaveSessao = () => "bolo-de-pote:desbloqueio:" + ON.meId;
+function desbloqueado(minha) { try { return sessionStorage.getItem(chaveSessao()) === minha.definida_em; } catch (e) { return ON._desbloqueioMem === minha.definida_em; } }
+function marcarDesbloqueio(minha) { ON._desbloqueioMem = minha.definida_em; try { sessionStorage.setItem(chaveSessao(), minha.definida_em); } catch (e) {} }
+function travar() { ON._desbloqueioMem = null; try { sessionStorage.removeItem(chaveSessao()); } catch (e) {} }
+
+function telaSenha(modo, meu) {
+  const t = { criar: ["Crie a senha do seu perfil", `Olá, ${meu.nome}! Este é seu primeiro acesso. Escolha uma senha só sua (mínimo 4 caracteres). Ninguém mais fica sabendo, nem o João.`, "🔑"],
+              trocar: ["Trocar minha senha", `${meu.nome}, escolha a nova senha (mínimo 4 caracteres).`, "🔑"],
+              entrar: [`Oi, ${meu.nome}! Digite sua senha`, "Cada perfil entra com a própria senha.", "🔐"] }[modo];
+  gate(...t);
+  const f = document.getElementById("senhaForm");
+  if (f.dataset.modo === modo && !f.hidden) return; // não apaga o que está sendo digitado
+  f.dataset.modo = modo; f.hidden = false;
+  f.innerHTML = modo === "entrar"
+    ? `<label>Senha<input type="password" name="s1" autocomplete="current-password" required></label>
+       <div class="linha"><button type="submit">Entrar</button><button type="button" class="link-btn" id="esqueci">Esqueci minha senha</button></div>
+       <div class="msg" id="msgSenha" role="status"></div>`
+    : `<label>Nova senha<input type="password" name="s1" autocomplete="new-password" required minlength="4"></label>
+       <label>Repita a senha<input type="password" name="s2" autocomplete="new-password" required></label>
+       <div class="linha"><button type="submit">${modo === "trocar" ? "Salvar nova senha" : "Criar senha e entrar"}</button>
+       ${modo === "trocar" ? '<button type="button" class="sec" id="cancSenha">Cancelar</button>' : ""}</div>
+       <div class="msg" id="msgSenha" role="status"></div>`;
+  setTimeout(() => { const i = f.querySelector("input"); if (i) i.focus(); }, 50);
+  const esq = document.getElementById("esqueci");
+  if (esq) esq.onclick = async () => {
+    const m = document.getElementById("msgSenha");
+    if (!ON.dono) { m.className = "msg"; m.textContent = "Peça para o João redefinir sua senha na aba Perfis. Depois você cria uma nova aqui."; return; }
+    if (esq.dataset.ok !== "1") { esq.dataset.ok = "1"; esq.textContent = "Toque de novo para criar uma senha nova"; return; }
+    try { await ON.db.doc("senhas/" + ON.meId).delete(); await registrar("redefiniu", "🔑 Senhas", meu.nome, "o próprio dono redefiniu a senha"); }
+    catch (e) { m.className = "msg erro"; m.textContent = "Não deu para redefinir agora."; }
+  };
+  const canc = document.getElementById("cancSenha");
+  if (canc) canc.onclick = () => { ON.modoSenha = null; f.dataset.modo = ""; liberar(); };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const m = document.getElementById("msgSenha"), btn = f.querySelector('button[type="submit"]');
+    const s1 = f.elements.namedItem("s1").value, s2 = f.elements.namedItem("s2") ? f.elements.namedItem("s2").value : null;
+    if (!window.crypto || !crypto.subtle) { m.className = "msg erro"; m.textContent = "Este navegador não consegue conferir senhas. Tente outro navegador."; return; }
+    if (modo === "entrar") {
+      const espera = Math.ceil((ON.bloqueadoAte - Date.now()) / 1000);
+      if (espera > 0) { m.className = "msg erro"; m.textContent = `Muitas tentativas. Espere ${espera} s.`; return; }
+      const minha = ON.senhas[ON.meId];
+      btn.disabled = true; m.className = "msg"; m.textContent = "Conferindo…";
+      const h = await hashSenha(s1, minha.salt, minha.iter);
+      btn.disabled = false;
+      if (h === minha.hash) { ON.erros = 0; marcarDesbloqueio(minha); f.dataset.modo = ""; liberar(); return; }
+      ON.erros++; if (ON.erros >= 3) { ON.bloqueadoAte = Date.now() + 15000 * (ON.erros - 2); }
+      m.className = "msg erro"; m.textContent = "Senha errada."; f.elements.namedItem("s1").value = ""; return;
+    }
+    if (s1.length < 4) { m.className = "msg erro"; m.textContent = "A senha precisa ter pelo menos 4 caracteres."; return; }
+    if (s1 !== s2) { m.className = "msg erro"; m.textContent = "As duas senhas não são iguais."; return; }
+    btn.disabled = true; m.className = "msg"; m.textContent = "Salvando…";
+    try {
+      const salt = b64(crypto.getRandomValues(new Uint8Array(16))), iter = 150000;
+      const doc = { salt, iter, hash: await hashSenha(s1, salt, iter), definida_em: new Date().toISOString() };
+      marcarDesbloqueio(doc);
+      try { await ON.db.doc("senhas/" + ON.meId).set(doc); } catch (e) { travar(); throw e; }
+      ON.senhas[ON.meId] = doc;
+      await registrar(modo === "trocar" ? "trocou" : "criou", "🔑 Senhas", meu.nome, modo === "trocar" ? "trocou a própria senha" : "criou a própria senha");
+      ON.modoSenha = null; f.dataset.modo = ""; liberar();
+    } catch (e) { btn.disabled = false; m.className = "msg erro"; m.textContent = "Não deu para salvar a senha agora. Tente de novo."; }
+  };
+}
+
+async function redefinirSenha(p, b) {
+  if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Redefinir mesmo?"; setTimeout(() => { b.dataset.ok = ""; b.textContent = "🔑 Redefinir"; }, 4000); return; }
+  b.disabled = true;
+  try { await ON.db.doc("senhas/" + p.conta).delete(); await registrar("redefiniu", "🔑 Senhas", p.nome, "a pessoa cria uma senha nova no próximo acesso"); }
+  catch (e) { b.disabled = false; b.textContent = "Erro"; }
+}
+
+function iniciarDados() {
+  const db = ON.db;
+  document.getElementById("fonte").textContent = "Carregando os dados salvos…";
+  const timer = setTimeout(() => { document.getElementById("fonte").textContent = "Os dados ainda não chegaram. Confira a internet; a página continua tentando sozinha."; }, 10000);
+  let pendentes = new Set(Object.keys(TABS));
+  for (const col of Object.keys(TABS)) {
+    db.collection(col).onSnapshot(snap => {
+      ON.rows[col] = snap.docs.map(d => ({ ...d.data(), _id: d.id }))
+        .sort((a, b) => String(a.criado_em || "").localeCompare(String(b.criado_em || "")) || a._id.localeCompare(b._id));
+      state.csv[TABS[col].arq] = ON.rows[col];
+      if (!snap.metadata.fromCache) pendentes.delete(col);
+      if (ON.modo === "firebase" && !pendentes.size) checarImport();
+      if (!pendentes.size) { clearTimeout(timer); document.getElementById("fonte").textContent = "Dados salvos online · só quem tem perfil vê esta página."; }
+      render(); renderEditor();
+    }, e => { clearTimeout(timer); document.getElementById("fonte").textContent = "Não foi possível ler os dados agora (" + e.code + ")."; });
+  }
+  db.collection("historico").orderBy("quando", "desc").limit(60).onSnapshot(snap => {
+    ON.hist = snap.docs.map(d => d.data()); renderHist();
+  }, () => {});
+  renderAbas(); renderForm();
+}
+
+/* ---------- perfis (só o João cria) ---------- */
+const FUNCOES = ["Dono", "Confeiteira", "Confeiteiro", "Vendas", "Ajudante", "Outro"];
+function statusSenha(p) {
+  if (!p.conta) return '<span class="tag">sem conta ligada</span>';
+  const sd = ON.senhas[p.conta];
+  if (sd) return `<span class="tag ok">🔑 criada</span><br><span class="quem">${esc(quando(sd.definida_em))}</span>`;
+  if (!ON.dono && p.conta !== ON.meId) return '<span class="quem">—</span>';
+  return '<span class="tag pend">ainda não criada</span>';
+}
+async function renderPerfis() {
+  if (ON.modo === "firebase") return renderPerfisFb();
+  if (!ON.db || document.getElementById("perfis").hidden) return;
+  const contas = [...new Set([...ON.acessos.map(a => a.id), ...ON.perfis.map(p => p.conta)].filter(Boolean))];
+  const ps = await perfis([...contas, ...ON.perfis.map(p => p.criado_por)]);
+  const nomeConta = id => id ? ((ps[id] && ps[id].name) || "Conta sem nome visível") : "— nenhuma —";
+  const tab = document.getElementById("tabPerfis");
+  tab.innerHTML = `<thead><tr><th>Perfil</th><th>Função</th><th>Conta do Claude ligada</th><th>Situação</th><th>Senha</th><th>Criado por</th>${ON.dono ? "<th></th>" : ""}</tr></thead><tbody>` +
+    (ON.perfis.length ? ON.perfis.map(p => `<tr><td><b>${esc(p.nome)}</b>${p.conta && p.conta === ON.meId ? ' <span class="tag">você</span>' : ""}</td>
+      <td>${esc(p.funcao)}</td><td>${esc(nomeConta(p.conta))}</td>
+      <td>${p.ativo === "não" ? '<span class="tag">desativado</span>' : '<span class="tag ok">✓ ativo</span>'}</td>
+      <td>${statusSenha(p)}</td>
+      <td class="quem"><b>${esc(nomeDe(ps, p.criado_por))}</b><br>${esc(quando(p.criado_em))}</td>
+      ${ON.dono ? `<td style="white-space:nowrap"><button type="button" class="mini sec" data-pe="${esc(p._id)}">✏️ Editar</button>
+        ${p.conta && p.conta !== ON.meId && ON.senhas[p.conta] ? `<button type="button" class="mini sec" data-ps="${esc(p._id)}">🔑 Redefinir</button>` : ""}
+        <button type="button" class="mini perigo" data-pd="${esc(p._id)}">🗑️</button></td>` : ""}</tr>`).join("")
+      : `<tr><td colspan="7" class="empty">Nenhum perfil criado ainda.</td></tr>`) + `</tbody>`;
+  const f = document.getElementById("formPerfil");
+  if (!ON.dono) { f.hidden = true; document.getElementById("perfisAviso").hidden = false; return; }
+  document.getElementById("perfisAviso").hidden = true; f.hidden = false;
+  tab.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => { ON.perfilEdit = b.dataset.pe; renderPerfis(); f.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  tab.querySelectorAll("[data-ps]").forEach(b => b.onclick = () => redefinirSenha(ON.perfis.find(x => x._id === b.dataset.ps), b));
+  tab.querySelectorAll("[data-pd]").forEach(b => b.onclick = () => {
+    if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Apagar mesmo?"; setTimeout(() => { b.dataset.ok = ""; b.textContent = "🗑️"; }, 4000); return; }
+    apagarPerfil(b.dataset.pd, b);
+  });
+  if (f.contains(document.activeElement) && !ON._perfilRedesenhar) return; // não apaga o que o João está digitando
+  ON._perfilRedesenhar = false;
+  const p = ON.perfilEdit ? ON.perfis.find(x => x._id === ON.perfilEdit) : null;
+  if (ON.perfilEdit && !p) ON.perfilEdit = null;
+  const v = k => p ? (p[k] ?? "") : "";
+  f.innerHTML = `<h3>${p ? "✏️ Editando o perfil: " + esc(p.nome) : "➕ Criar perfil"}</h3>
+    <label>Nome do perfil<input name="nome" value="${esc(v("nome"))}" autocomplete="off" placeholder="ex.: Maria"></label>
+    <label>Função<select name="funcao">${FUNCOES.map(o => `<option${o === (v("funcao") || "Confeiteira") ? " selected" : ""}>${o}</option>`).join("")}</select></label>
+    <label>Conta do Claude desta pessoa<select name="conta"><option value="">— ligar depois —</option>
+      ${contas.map(id => `<option value="${esc(id)}"${id === v("conta") ? " selected" : ""}>${esc(nomeConta(id))}${id === ON.meId ? " (você)" : ""}</option>`).join("")}</select></label>
+    <label>Situação<select name="ativo"><option value="sim"${v("ativo") !== "não" ? " selected" : ""}>Ativo (pode entrar)</option><option value="não"${v("ativo") === "não" ? " selected" : ""}>Desativado (não entra)</option></select></label>
+    <p class="sub" style="grid-column:1/-1">A conta só aparece na lista depois que a pessoa abre o link uma vez com o login dela.</p>
+    <div class="acoes"><button type="submit">${p ? "💾 Salvar perfil" : "➕ Criar perfil"}</button>
+      ${p ? '<button type="button" class="sec" id="cancPerfil">Cancelar</button>' : ""}<span class="msg" id="msgPerfil" role="status"></span></div>`;
+  const c = document.getElementById("cancPerfil"); if (c) c.onclick = () => { ON.perfilEdit = null; ON._perfilRedesenhar = true; renderPerfis(); };
+  f.onsubmit = salvarPerfil;
+}
+
+async function salvarPerfil(ev) {
+  ev.preventDefault();
+  const f = ev.target, msg = document.getElementById("msgPerfil"), btn = f.querySelector('button[type="submit"]');
+  const g = k => String(f.elements.namedItem(k).value || "").trim();
+  const dados = { nome: g("nome"), funcao: g("funcao"), conta: g("conta"), ativo: g("ativo") };
+  if (!dados.nome) { msg.className = "msg erro"; msg.textContent = "Dê um nome ao perfil."; return; }
+  const antigo = ON.perfilEdit ? ON.perfis.find(x => x._id === ON.perfilEdit) : null;
+  if (dados.conta && ON.perfis.some(p => p.conta === dados.conta && (!antigo || p._id !== antigo._id))) {
+    msg.className = "msg erro"; msg.textContent = "Essa conta já está ligada a outro perfil."; return;
+  }
+  const agora = new Date().toISOString();
+  const doc = { ...dados, criado_por: antigo ? antigo.criado_por : ON.meId, criado_em: antigo ? antigo.criado_em : agora, alterado_por: ON.meId, alterado_em: agora };
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
+  try {
+    await (antigo ? ON.db.doc("perfis/" + antigo._id) : ON.db.collection("perfis").doc()).set(doc);
+    const mud = antigo ? ["nome", "funcao", "ativo"].filter(k => (antigo[k] || "") !== dados[k]).map(k => `${k === "funcao" ? "função" : k === "ativo" ? "ativo" : k}: ${antigo[k] || "vazio"} → ${dados[k] || "vazio"}`)
+      .concat((antigo.conta || "") !== dados.conta ? ["conta do Claude trocada"] : []) : [];
+    await registrar(antigo ? "alterou" : "criou", "👥 Perfis", dados.nome, mud.join(" · "));
+    ON.perfilEdit = null; ON._perfilRedesenhar = true; await renderPerfis();
+    const m = document.getElementById("msgPerfil"); if (m) m.textContent = antigo ? "✅ Perfil salvo." : "✅ Perfil criado.";
+  } catch (e) {
+    btn.disabled = false; msg.className = "msg erro";
+    msg.textContent = e && e.code === "invalid_argument" ? "Só o João pode criar ou alterar perfis." : "Não deu para salvar agora. Tente de novo.";
+  }
+}
+
+async function apagarPerfil(id, b) {
+  const p = ON.perfis.find(x => x._id === id); if (!p) return;
+  b.disabled = true;
+  try { await ON.db.doc("perfis/" + id).delete(); await registrar("apagou", "👥 Perfis", p.nome, ""); }
+  catch (e) { b.disabled = false; b.textContent = "Erro"; }
+}
+
+function renderAbas() {
+  const el = document.getElementById("abas");
+  el.innerHTML = Object.entries(TABS).map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === ON.aba}">${t.nome}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { ON.aba = b.dataset.k; ON.editId = null; renderAbas(); renderEditor(); renderForm(); });
+}
+
+async function renderEditor() {
+  if (!ON.db) return;
+  const t = TABS[ON.aba], rows = ON.rows[ON.aba] || [];
+  const ps = await perfis(rows.flatMap(r => [r.criado_por, r.alterado_por]));
+  const rotulo = k => (t.campos.find(c => c[0] === k) || [k, k])[1].replace(/ \(.*\)$/, "");
+  const el = document.getElementById("tabEdit");
+  el.innerHTML = `<thead><tr>${t.cols.map(c => `<th>${esc(rotulo(c))}</th>`).join("")}<th>Adicionado por</th><th>Última alteração</th><th></th></tr></thead><tbody>` +
+    (rows.length ? rows.map(r => `<tr${r._id === ON.editId ? ' class="nota"' : ""}>${t.cols.map(c => `<td>${esc(r[c])}</td>`).join("")}
+      <td class="quem"><b>${esc(nomeDe(ps, r.criado_por))}</b><br>${esc(quando(r.criado_em))}</td>
+      <td class="quem">${r.alterado_em && r.alterado_em !== r.criado_em ? `<b>${esc(nomeDe(ps, r.alterado_por))}</b><br>${esc(quando(r.alterado_em))}` : "—"}</td>
+      <td style="white-space:nowrap"><button type="button" class="mini sec" data-ed="${esc(r._id)}">✏️ Editar</button>
+        <button type="button" class="mini perigo" data-del="${esc(r._id)}">🗑️</button></td></tr>`).join("")
+      : `<tr><td colspan="${t.cols.length + 3}" class="empty">Nada aqui ainda.</td></tr>`) + `</tbody>`;
+  el.querySelectorAll("[data-ed]").forEach(b => b.onclick = () => { ON.editId = b.dataset.ed; renderEditor(); renderForm(); document.getElementById("form").scrollIntoView({ behavior: "smooth", block: "start" }); });
+  el.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
+    if (b.dataset.ok !== "1") { b.dataset.ok = "1"; b.textContent = "Apagar mesmo?"; setTimeout(() => { b.dataset.ok = ""; b.textContent = "🗑️"; }, 4000); return; }
+    apagar(b.dataset.del, b);
+  });
+}
+
+function renderForm() {
+  const t = TABS[ON.aba], f = document.getElementById("form");
+  const r = ON.editId ? (ON.rows[ON.aba] || []).find(x => x._id === ON.editId) : null;
+  if (ON.editId && !r) ON.editId = null;
+  f.innerHTML = `<h3>${r ? "✏️ Editando: " + esc(t.item(r)) : "➕ Adicionar em " + esc(t.nome.replace(/^\S+\s/, ""))}</h3>` +
+    t.campos.map(([k, lab, tipo]) => {
+      const v = r ? (r[k] ?? "") : (Array.isArray(tipo) ? tipo[0] : "");
+      const ctl = Array.isArray(tipo)
+        ? `<select name="${k}">${[...new Set([...tipo, ...(v && !tipo.includes(v) ? [v] : [])])].map(o => `<option${o === v ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`
+        : `<input name="${k}" value="${esc(v)}" ${tipo === "num" ? 'inputmode="decimal" placeholder="ex.: 3,50"' : ""} autocomplete="off">`;
+      return `<label>${esc(lab)}${ctl}</label>`;
+    }).join("") +
+    `<div class="acoes"><button type="submit">${r ? "💾 Salvar alteração" : "➕ Adicionar"}</button>
+      ${r ? '<button type="button" class="sec" id="cancelar">Cancelar</button>' : ""}<span class="msg" id="msg" role="status"></span></div>`;
+  const c = document.getElementById("cancelar"); if (c) c.onclick = () => { ON.editId = null; renderEditor(); renderForm(); };
+  f.onsubmit = salvar;
+}
+
+async function registrar(acao, tabela, item, detalhe) {
+  try { await ON.db.collection("historico").add({ quem: ON.meId, quando: new Date().toISOString(), acao, tabela, item, detalhe }); }
+  catch (e) { /* o dado já foi salvo; o histórico é só registro */ }
+}
+
+async function salvar(ev) {
+  ev.preventDefault();
+  const t = TABS[ON.aba], f = ev.target, msg = document.getElementById("msg"), btn = f.querySelector('button[type="submit"]');
+  const dados = {};
+  for (const [k, lab, tipo] of t.campos) {
+    const v = String(f.elements.namedItem(k).value || "").trim();
+    if (tipo === "num" && v && pnum(v) == null) { msg.className = "msg erro"; msg.textContent = `"${lab}" precisa ser um número (ex.: 3,50).`; return; }
+    dados[k] = v;
+  }
+  const antigo = ON.editId ? (ON.rows[ON.aba] || []).find(x => x._id === ON.editId) : null;
+  const agora = new Date().toISOString();
+  const doc = { ...dados, criado_por: antigo ? (antigo.criado_por || null) : ON.meId, criado_em: antigo ? (antigo.criado_em || agora) : agora,
+                alterado_por: ON.meId, alterado_em: agora };
+  const mud = antigo ? t.campos.filter(([k]) => String(antigo[k] ?? "") !== dados[k]).map(([k, lab]) => `${lab.replace(/ \(.*\)$/, "")}: ${antigo[k] || "vazio"} → ${dados[k] || "vazio"}`) : [];
+  if (antigo && !mud.length) { msg.className = "msg"; msg.textContent = "Nada mudou."; return; }
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
+  try {
+    const ref = antigo ? ON.db.collection(ON.aba).doc(antigo._id) : ON.db.collection(ON.aba).doc();
+    await ref.set(doc);
+    await registrar(antigo ? "alterou" : "adicionou", t.nome, t.item(dados), mud.join(" · "));
+    ON.editId = null; renderForm();
+    const m = document.getElementById("msg"); m.textContent = antigo ? "✅ Alteração salva." : "✅ Adicionado.";
+  } catch (e) {
+    btn.disabled = false; msg.className = "msg erro";
+    msg.textContent = e && (e.code === "invalid_argument" || e.code === "permission-denied") ? "Sua conta não tem permissão para alterar os dados." : e && e.code === "quota_exceeded" ? "O espaço do banco acabou." : "Não deu para salvar agora. Tente de novo.";
+  }
+}
+
+async function apagar(id, b) {
+  const t = TABS[ON.aba], r = (ON.rows[ON.aba] || []).find(x => x._id === id);
+  if (!r) return;
+  b.disabled = true;
+  try { await ON.db.collection(ON.aba).doc(id).delete(); await registrar("apagou", t.nome, t.item(r), ""); if (ON.editId === id) { ON.editId = null; renderForm(); } }
+  catch (e) { b.disabled = false; b.textContent = "Erro"; }
+}
+
+async function renderHist() {
+  const el = document.getElementById("hist");
+  if (!ON.hist.length) { el.innerHTML = `<li class="empty">Nenhuma alteração registrada ainda.</li>`; return; }
+  const ps = await perfis(ON.hist.map(h => h.quem));
+  const ic = { adicionou: "➕", criou: "🆕", alterou: "✏️", apagou: "🗑️", importou: "📥", trocou: "🔑", redefiniu: "🔑" };
+  el.innerHTML = ON.hist.map(h => `<li>${ps[h.quem] && ps[h.quem].avatarUrl ? `<img alt="" src="${esc(ps[h.quem].avatarUrl)}">` : "<span aria-hidden=\"true\">👤</span>"}
+    <div><div>${ic[h.acao] || "•"} <b>${esc(nomeDe(ps, h.quem))}</b> ${esc(h.acao)} em ${esc(h.tabela)}: ${esc(h.item)}</div>
+    ${h.detalhe ? `<div class="det">${esc(h.detalhe)}</div>` : ""}<div class="t">${esc(quando(h.quando))}</div></div></li>`).join("");
+}
+
+/* ---------- versão do GitHub Pages: login e dados no Firebase ---------- */
+const FBV = "11.0.2";
+const FB = {};
+const MIN_SENHA = 6; // o Firebase exige pelo menos 6 caracteres
+function fbDb() {
+  const fs = FB.fs, d = FB.d;
+  const snapDoc = s => ({ id: s.id, exists: s.exists(), data: () => s.data() });
+  const docRef = path => {
+    const r = fs.doc(d, path);
+    return { id: r.id, path, set: v => fs.setDoc(r, v), update: v => fs.updateDoc(r, v), delete: () => fs.deleteDoc(r),
+      get: async () => snapDoc(await fs.getDoc(r)), onSnapshot: (n, e) => fs.onSnapshot(r, s => n(snapDoc(s)), e) };
+  };
+  const query = (col, cons) => ({
+    orderBy: (f, dir) => query(col, [...cons, fs.orderBy(f, dir)]),
+    limit: n => query(col, [...cons, fs.limit(n)]),
+    onSnapshot: (n, e) => fs.onSnapshot(cons.length ? fs.query(fs.collection(d, col), ...cons) : fs.collection(d, col),
+      s => n({ docs: s.docs.map(x => ({ id: x.id, data: () => x.data() })), size: s.size, empty: s.empty, metadata: { fromCache: s.metadata.fromCache } }), e),
+    doc: id => docRef(col + "/" + (id || fs.doc(fs.collection(d, col)).id)),
+    add: v => fs.addDoc(fs.collection(d, col), v),
+  });
+  return { collection: c => query(c, []), doc: docRef,
+    gravarVarios: async ops => { const b = fs.writeBatch(d); ops.forEach(o => b.set(fs.doc(d, o.path), o.data)); await b.commit(); } };
+}
+const msgErroFb = e => ({
+  "auth/invalid-credential": "E-mail ou senha errados.", "auth/wrong-password": "Senha errada.", "auth/user-not-found": "E-mail ou senha errados.",
+  "auth/invalid-email": "Esse e-mail não parece certo.", "auth/missing-password": "Digite a senha.",
+  "auth/email-already-in-use": "Esse e-mail já tem uma conta.", "auth/weak-password": `A senha precisa ter pelo menos ${MIN_SENHA} caracteres.`,
+  "auth/too-many-requests": "Muitas tentativas seguidas. Espere alguns minutos ou use \"Esqueci minha senha\".",
+  "auth/network-request-failed": "Sem internet. Confira a conexão e tente de novo.",
+  "permission-denied": "O banco recusou: confira se as regras do Firestore foram publicadas (veja o LEIA-ME).",
+}[e && e.code] || "Não deu certo agora (" + ((e && e.code) || "erro") + "). Tente de novo.");
+
+async function iniciarFirebase() {
+  ON.modo = "firebase";
+  document.getElementById("btnPasta").hidden = true;
+  document.getElementById("fonte").textContent = "🔐 Entre com o seu perfil para ver os custos.";
+  gate("Carregando…", "Preparando o login.", "🧁");
+  try {
+    const base = `https://www.gstatic.com/firebasejs/${FBV}/`;
+    [FB.app, FB.auth, FB.fs] = await Promise.all(["firebase-app.js", "firebase-auth.js", "firebase-firestore.js"].map(a => import(base + a)));
+    FB.appMain = FB.app.initializeApp(window.FIREBASE_CONFIG);
+    FB.a = FB.auth.getAuth(FB.appMain); FB.a.languageCode = "pt-BR";
+    FB.d = FB.fs.getFirestore(FB.appMain);
+  } catch (e) { return gate("Não consegui carregar o login", "Confira a internet e abra a página de novo. Se continuar, confira o arquivo firebase-config.js.", "⚠️"); }
+  ON.db = fbDb();
+  document.getElementById("btnSair").onclick = () => FB.auth.signOut(FB.a).then(() => location.reload());
+  document.getElementById("btnTrocarSenha").onclick = () => { ON.modoSenha = "trocar"; liberarFb(); };
+  document.querySelector("#perfis .sub").textContent = "Quem pode entrar no dashboard. Só o João cria, altera ou desativa perfis. Cada pessoa entra com o próprio e-mail e senha.";
+  FB.auth.onAuthStateChanged(FB.a, u => u ? entrouFb(u) : saiuFb());
+}
+
+async function saiuFb() {
+  if (ON.meId) return location.reload(); // saiu: limpa tudo
+  gate("Conferindo…", "Só um instante.", "🧁");
+  try {
+    const cfg = await ON.db.doc("config/dono").get();
+    cfg.exists ? telaLogin() : telaSetup();
+  } catch (e) { gate("Não deu para abrir o dashboard", msgErroFb(e), "⚠️"); }
+}
+
+function formGate(html) {
+  const f = document.getElementById("senhaForm");
+  f.hidden = false; f.dataset.modo = ""; f.innerHTML = html + '<div class="msg" id="msgSenha" role="status"></div>';
+  setTimeout(() => { const i = f.querySelector("input"); if (i) i.focus(); }, 50);
+  return f;
+}
+const msgG = (t, erro) => { const m = document.getElementById("msgSenha"); if (m) { m.className = "msg" + (erro ? " erro" : ""); m.textContent = t; } };
+const campo = (f, k) => String((f.elements.namedItem(k) || {}).value || "").trim();
+
+function telaLogin() {
+  gate("Entrar", "Use o e-mail e a senha do seu perfil.", "🔐");
+  const f = formGate(`<label>E-mail<input type="email" name="email" autocomplete="username" inputmode="email" required></label>
+    <label>Senha<input type="password" name="s1" autocomplete="current-password" required></label>
+    <div class="linha"><button type="submit">Entrar</button><button type="button" class="link-btn" id="esqueci">Esqueci minha senha</button></div>`);
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const btn = f.querySelector('button[type="submit"]');
+    if (!campo(f, "email") || !f.elements.namedItem("s1").value) return msgG("Preencha o e-mail e a senha.", true);
+    btn.disabled = true; msgG("Entrando…");
+    try { await FB.auth.signInWithEmailAndPassword(FB.a, campo(f, "email"), f.elements.namedItem("s1").value); }
+    catch (e) { btn.disabled = false; f.elements.namedItem("s1").value = ""; msgG(msgErroFb(e), true); }
+  };
+  document.getElementById("esqueci").onclick = async () => {
+    const email = campo(f, "email");
+    if (!email) return msgG("Digite seu e-mail acima e toque de novo em \"Esqueci minha senha\".", true);
+    try { await FB.auth.sendPasswordResetEmail(FB.a, email); msgG("Pronto! Se esse e-mail tiver perfil, chegou um link para criar uma senha nova. Olhe também o spam."); }
+    catch (e) { msgG(msgErroFb(e), true); }
+  };
+}
+
+function telaSetup() {
+  gate("Primeira configuração", "Ninguém configurou este dashboard ainda. Crie agora o perfil do João, o dono: só ele vai poder criar os perfis das outras pessoas.", "🎂");
+  const f = formGate(`<label>Nome<input name="nome" value="João" autocomplete="name" required></label>
+    <label>E-mail do João<input type="email" name="email" autocomplete="username" inputmode="email" required></label>
+    <label>Senha (mínimo ${MIN_SENHA} caracteres)<input type="password" name="s1" autocomplete="new-password" required></label>
+    <label>Repita a senha<input type="password" name="s2" autocomplete="new-password" required></label>
+    <div class="linha"><button type="submit">Criar o perfil do dono</button><button type="button" class="link-btn" id="jaTenho">Já tenho conta</button></div>`);
+  document.getElementById("jaTenho").onclick = telaLogin;
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const nome = campo(f, "nome"), email = campo(f, "email"), s1 = f.elements.namedItem("s1").value, s2 = f.elements.namedItem("s2").value;
+    if (!nome || !email) return msgG("Preencha o nome e o e-mail.", true);
+    if (s1.length < MIN_SENHA) return msgG(`A senha precisa ter pelo menos ${MIN_SENHA} caracteres.`, true);
+    if (s1 !== s2) return msgG("As duas senhas não são iguais.", true);
+    const btn = f.querySelector('button[type="submit"]'); btn.disabled = true; msgG("Criando…");
+    ON.configurando = true;
+    try {
+      const cred = await FB.auth.createUserWithEmailAndPassword(FB.a, email, s1);
+      const uid = cred.user.uid, agora = new Date().toISOString();
+      ON.meId = uid;
+      await ON.db.doc("config/dono").set({ uid, criado_em: agora });
+      await ON.db.doc("perfis/" + uid).set({ nome, funcao: "Dono", email, conta: uid, ativo: "sim", trocar_senha: false, senha_em: agora,
+        criado_por: uid, criado_em: agora, alterado_por: uid, alterado_em: agora });
+      await registrar("criou", "👥 Perfis", nome, "perfil do dono, na primeira configuração");
+      ON.configurando = false; liberarFb();
+    } catch (e) {
+      ON.configurando = false; btn.disabled = false;
+      msgG(e && e.code === "permission-denied" ? "Outra pessoa já configurou o dashboard. Use \"Já tenho conta\"." : msgErroFb(e), true);
+      if (FB.a.currentUser && e && e.code === "permission-denied") FB.auth.signOut(FB.a);
+    }
+  };
+}
+
+function entrouFb(u) {
+  ON.meId = u.uid; ON.email = u.email; ON.me = { id: u.uid, name: u.email, avatarUrl: "" };
+  gate("Conferindo seu perfil…", "Só entra quem tem um perfil criado pelo João.");
+  ON.db.doc("config/dono").onSnapshot(s => { ON.dono = s.exists && s.data().uid === u.uid; ON.cfgOk = true; liberarFb(); renderPerfis(); },
+    e => gate("Não deu para conferir seu perfil", msgErroFb(e), "⚠️"));
+  ON.db.doc("perfis/" + u.uid).onSnapshot(s => { ON.meuPerfil = s.exists ? { ...s.data(), _id: s.id } : null; ON.meuOk = true; liberarFb(); },
+    e => gate("Não deu para conferir seu perfil", msgErroFb(e), "⚠️"));
+}
+
+function telaAvisoFb(tit, txt, ico) {
+  gate(tit, txt, ico);
+  const f = formGate(`<div class="linha" style="justify-content:center"><button type="button" class="sec" id="sairGate">🔒 Sair e entrar com outro e-mail</button></div>`);
+  document.getElementById("sairGate").onclick = () => FB.auth.signOut(FB.a).then(() => location.reload());
+  f.onsubmit = ev => ev.preventDefault();
+}
+
+function liberarFb() {
+  if (!ON.cfgOk || !ON.meuOk || ON.configurando) return;
+  const meu = ON.meuPerfil;
+  document.getElementById("eu").hidden = true; document.getElementById("btnSair").hidden = true;
+  if (!meu) return telaAvisoFb("Este e-mail não tem perfil", `Você entrou como ${ON.email}, mas não existe um perfil para este e-mail. Peça para o João criar o seu na aba Perfis.`, "🧁");
+  if (meu.ativo === "não") return telaAvisoFb("Perfil desativado", "O seu perfil está desativado. Fale com o João.", "🔒");
+  if (meu.trocar_senha) return telaSenhaFb("primeira", meu);
+  if (ON.modoSenha === "trocar") return telaSenhaFb("trocar", meu);
+  document.getElementById("senhaForm").hidden = true;
+  document.getElementById("btnSair").hidden = false; document.getElementById("btnTrocarSenha").hidden = false;
+  const eu = document.getElementById("eu");
+  eu.hidden = false; eu.innerHTML = "👤<span></span>"; eu.querySelector("span").textContent = meu.nome || ON.email;
+  document.getElementById("gate").hidden = true;
+  ["conteudo", "editar", "perfis", "historico"].forEach(id => document.getElementById(id).hidden = false);
+  if (!ON.perfisSub) {
+    ON.perfisSub = true;
+    ON.db.collection("perfis").onSnapshot(snap => {
+      ON.perfis = snap.docs.map(d => ({ ...d.data(), _id: d.id })).sort((a, b) => String(a.nome || "").localeCompare(String(b.nome || ""), "pt-BR"));
+      renderPerfis(); renderEditor(); renderHist();
+    }, () => {});
+  }
+  if (!ON.dadosOn) { ON.dadosOn = true; iniciarDados(); }
+  renderPerfis();
+}
+
+function telaSenhaFb(modo, meu) {
+  const f0 = document.getElementById("senhaForm");
+  const t = modo === "primeira"
+    ? ["Crie a sua senha", `Olá, ${meu.nome}! Você entrou com a senha provisória que o João passou. Agora escolha uma senha só sua: nem o João vai saber.`, "🔑"]
+    : ["Trocar minha senha", `${meu.nome}, digite a senha atual e escolha a nova.`, "🔑"];
+  gate(...t);
+  if (f0.dataset.modo === modo && !f0.hidden) return; // não apaga o que está sendo digitado
+  const f = formGate(`<label>${modo === "primeira" ? "Senha provisória" : "Senha atual"}<input type="password" name="atual" autocomplete="current-password" required></label>
+    <label>Nova senha (mínimo ${MIN_SENHA} caracteres)<input type="password" name="s1" autocomplete="new-password" required></label>
+    <label>Repita a nova senha<input type="password" name="s2" autocomplete="new-password" required></label>
+    <div class="linha"><button type="submit">${modo === "primeira" ? "Salvar e entrar" : "Salvar nova senha"}</button>
+      <button type="button" class="sec" id="cancSenha">${modo === "primeira" ? "Sair" : "Cancelar"}</button></div>`);
+  f.dataset.modo = modo;
+  document.getElementById("cancSenha").onclick = () => {
+    if (modo === "primeira") return FB.auth.signOut(FB.a).then(() => location.reload());
+    ON.modoSenha = null; f.dataset.modo = ""; liberarFb();
+  };
+  f.onsubmit = async ev => {
+    ev.preventDefault();
+    const atual = f.elements.namedItem("atual").value, s1 = f.elements.namedItem("s1").value, s2 = f.elements.namedItem("s2").value;
+    if (!atual) return msgG(modo === "primeira" ? "Digite a senha provisória." : "Digite a senha atual.", true);
+    if (s1.length < MIN_SENHA) return msgG(`A nova senha precisa ter pelo menos ${MIN_SENHA} caracteres.`, true);
+    if (s1 !== s2) return msgG("As duas senhas novas não são iguais.", true);
+    if (s1 === atual) return msgG("A nova senha precisa ser diferente da atual.", true);
+    const btn = f.querySelector('button[type="submit"]'); btn.disabled = true; msgG("Salvando…");
+    try {
+      const u = FB.a.currentUser;
+      await FB.auth.reauthenticateWithCredential(u, FB.auth.EmailAuthProvider.credential(u.email, atual));
+      await FB.auth.updatePassword(u, s1);
+      await ON.db.doc("perfis/" + u.uid).update({ trocar_senha: false, senha_em: new Date().toISOString() });
+      await registrar(modo === "trocar" ? "trocou" : "criou", "🔑 Senhas", meu.nome, modo === "trocar" ? "trocou a própria senha" : "criou a própria senha no primeiro acesso");
+      ON.modoSenha = null; f.dataset.modo = ""; liberarFb();
+    } catch (e) {
+      btn.disabled = false;
+      msgG(e && (e.code === "auth/invalid-credential" || e.code === "auth/wrong-password") ? (modo === "primeira" ? "A senha provisória está errada." : "A senha atual está errada.") : msgErroFb(e), true);
+    }
+  };
+}
+
+async function renderPerfisFb() {
+  if (document.getElementById("perfis").hidden) return;
+  const tab = document.getElementById("tabPerfis");
+  const lista = ON.perfis.length ? ON.perfis : (ON.meuPerfil ? [ON.meuPerfil] : []);
+  tab.innerHTML = `<thead><tr><th>Perfil</th><th>Função</th><th>E-mail</th><th>Situação</th><th>Senha</th><th>Criado por</th>${ON.dono ? "<th></th>" : ""}</tr></thead><tbody>` +
+    (lista.length ? lista.map(p => `<tr><td><b>${esc(p.nome)}</b>${p._id === ON.meId ? ' <span class="tag">você</span>' : ""}</td>
+      <td>${esc(p.funcao)}</td><td>${esc(p.email)}</td>
+      <td>${p.ativo === "não" ? '<span class="tag">desativado</span>' : '<span class="tag ok">✓ ativo</span>'}</td>
+      <td>${p.trocar_senha ? '<span class="tag pend">provisória</span><br><span class="quem">troca no 1º acesso</span>' : `<span class="tag ok">🔑 própria</span><br><span class="quem">${esc(quando(p.senha_em))}</span>`}</td>
+      <td class="quem"><b>${esc(nomeDe({}, p.criado_por))}</b><br>${esc(quando(p.criado_em))}</td>
+      ${ON.dono ? `<td><button type="button" class="mini sec" data-pe="${esc(p._id)}">✏️ Editar</button></td>` : ""}</tr>`).join("")
+      : `<tr><td colspan="7" class="empty">Nenhum perfil ainda.</td></tr>`) + `</tbody>`;
+  const f = document.getElementById("formPerfil");
+  if (!ON.dono) { f.hidden = true; document.getElementById("perfisAviso").hidden = false; return; }
+  document.getElementById("perfisAviso").hidden = true; f.hidden = false;
+  tab.querySelectorAll("[data-pe]").forEach(b => b.onclick = () => { ON.perfilEdit = b.dataset.pe; ON._perfilRedesenhar = true; renderPerfisFb(); f.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  if (f.contains(document.activeElement) && !ON._perfilRedesenhar) return; // não apaga o que o João está digitando
+  ON._perfilRedesenhar = false;
+  const p = ON.perfilEdit ? lista.find(x => x._id === ON.perfilEdit) : null;
+  if (ON.perfilEdit && !p) ON.perfilEdit = null;
+  const v = k => p ? (p[k] ?? "") : "";
+  const proprio = p && p._id === ON.meId;
+  f.innerHTML = `<h3>${p ? "✏️ Editando o perfil: " + esc(p.nome) : "➕ Criar perfil"}</h3>
+    <label>Nome do perfil<input name="nome" value="${esc(v("nome"))}" autocomplete="off" placeholder="ex.: Maria"></label>
+    <label>Função<select name="funcao">${FUNCOES.map(o => `<option${o === (v("funcao") || "Confeiteira") ? " selected" : ""}>${o}</option>`).join("")}</select></label>
+    <label>E-mail da pessoa<input name="email" type="email" inputmode="email" value="${esc(v("email"))}" autocomplete="off" ${p ? "disabled" : ""} placeholder="ex.: maria@gmail.com"></label>
+    ${p ? "" : `<label>Senha provisória (mín. ${MIN_SENHA})<input name="senha" autocomplete="off" placeholder="você passa para a pessoa"></label>`}
+    <label>Situação<select name="ativo" ${proprio ? "disabled" : ""}><option value="sim"${v("ativo") !== "não" ? " selected" : ""}>Ativo (pode entrar)</option><option value="não"${v("ativo") === "não" ? " selected" : ""}>Desativado (não entra)</option></select></label>
+    <p class="sub" style="grid-column:1/-1">${p ? "O e-mail não muda depois de criado. Para tirar alguém, mude a situação para Desativado." : "Passe o e-mail e a senha provisória para a pessoa. No primeiro acesso ela cria a própria senha, que nem você fica sabendo."}</p>
+    <div class="acoes"><button type="submit">${p ? "💾 Salvar perfil" : "➕ Criar perfil"}</button>
+      ${p ? '<button type="button" class="sec" id="cancPerfil">Cancelar</button>' : ""}<span class="msg" id="msgPerfil" role="status"></span></div>`;
+  const c = document.getElementById("cancPerfil"); if (c) c.onclick = () => { ON.perfilEdit = null; ON._perfilRedesenhar = true; renderPerfisFb(); };
+  f.onsubmit = salvarPerfilFb;
+}
+
+async function salvarPerfilFb(ev) {
+  ev.preventDefault();
+  const f = ev.target, msg = document.getElementById("msgPerfil"), btn = f.querySelector('button[type="submit"]');
+  const erro = t => { msg.className = "msg erro"; msg.textContent = t; };
+  const nome = campo(f, "nome"), funcao = campo(f, "funcao");
+  const antigo = ON.perfilEdit ? ON.perfis.find(x => x._id === ON.perfilEdit) || (ON.meuPerfil && ON.meuPerfil._id === ON.perfilEdit ? ON.meuPerfil : null) : null;
+  const ativo = antigo && antigo._id === ON.meId ? "sim" : campo(f, "ativo");
+  if (!nome) return erro("Dê um nome ao perfil.");
+  const agora = new Date().toISOString();
+  btn.disabled = true; msg.className = "msg"; msg.textContent = "Salvando…";
+  try {
+    if (antigo) {
+      const mud = [["nome", nome], ["funcao", funcao], ["ativo", ativo]].filter(([k, x]) => (antigo[k] || "") !== x)
+        .map(([k, x]) => `${k === "funcao" ? "função" : k}: ${antigo[k] || "vazio"} → ${x}`);
+      if (!mud.length) { btn.disabled = false; msg.className = "msg"; msg.textContent = "Nada mudou."; return; }
+      await ON.db.doc("perfis/" + antigo._id).update({ nome, funcao, ativo, alterado_por: ON.meId, alterado_em: agora });
+      await registrar("alterou", "👥 Perfis", nome, mud.join(" · "));
+    } else {
+      const email = campo(f, "email"), senha = campo(f, "senha");
+      if (!email) { btn.disabled = false; return erro("Digite o e-mail da pessoa."); }
+      if (senha.length < MIN_SENHA) { btn.disabled = false; return erro(`A senha provisória precisa ter pelo menos ${MIN_SENHA} caracteres.`); }
+      // cria a conta numa segunda conexão, para o João continuar logado
+      if (!FB.cad) { FB.cad = FB.app.initializeApp(window.FIREBASE_CONFIG, "cadastro"); FB.cadAuth = FB.auth.initializeAuth(FB.cad, { persistence: FB.auth.inMemoryPersistence }); }
+      const cred = await FB.auth.createUserWithEmailAndPassword(FB.cadAuth, email, senha);
+      const uid = cred.user.uid;
+      await FB.auth.signOut(FB.cadAuth);
+      await ON.db.doc("perfis/" + uid).set({ nome, funcao, email, conta: uid, ativo, trocar_senha: true, senha_em: agora,
+        criado_por: ON.meId, criado_em: agora, alterado_por: ON.meId, alterado_em: agora });
+      await registrar("criou", "👥 Perfis", nome, "com senha provisória");
+    }
+    ON.perfilEdit = null; ON._perfilRedesenhar = true; await renderPerfisFb();
+    const m = document.getElementById("msgPerfil"); if (m) m.textContent = antigo ? "✅ Perfil salvo." : "✅ Perfil criado. Agora passe o e-mail e a senha provisória para a pessoa.";
+  } catch (e) {
+    btn.disabled = false;
+    erro(e && e.code === "auth/email-already-in-use" ? "Esse e-mail já tem conta. Se o perfil dele existe, reative-o em vez de criar outro." : msgErroFb(e));
+  }
+}
+
+/* importação dos CSVs para o banco vazio (só o João) */
+function checarImport() {
+  const vazio = Object.keys(TABS).every(c => !(ON.rows[c] || []).length);
+  document.getElementById("importar").hidden = !(ON.dono && vazio);
+}
+async function importarCsvs(files) {
+  const m = document.getElementById("msgImport"), agora = new Date().toISOString(), ops = [];
+  const pre = { compras: "c", receitas: "r", embalagens: "e", custos_fixos: "f" };
+  const lidos = {};
+  for (const f of files) { const n = f.name.toLowerCase(); if (ARQS.includes(n)) lidos[n] = parseCSV(await f.text()); }
+  if (!lidos["compras.csv"] && !lidos["receitas.csv"]) { m.className = "msg erro"; m.textContent = "Não achei compras.csv nem receitas.csv nos arquivos escolhidos."; return; }
+  for (const [col, t] of Object.entries(TABS)) (lidos[t.arq] || []).forEach((r, i) =>
+    ops.push({ path: `${col}/${pre[col] || col}${String(i + 1).padStart(2, "0")}`, data: { ...r, criado_por: ON.meId, criado_em: agora, alterado_por: ON.meId, alterado_em: agora } }));
+  m.className = "msg"; m.textContent = "Importando…";
+  try {
+    for (let i = 0; i < ops.length; i += 400) await ON.db.gravarVarios(ops.slice(i, i + 400));
+    await registrar("importou", "todas as tabelas", `${ops.length} linhas de ${Object.keys(lidos).join(", ")}`, "");
+    m.textContent = `✅ ${ops.length} linhas importadas.`;
+  } catch (e) { m.className = "msg erro"; m.textContent = msgErroFb(e); }
+}
+document.getElementById("btnImport").onclick = () => document.getElementById("pickImport").click();
+document.getElementById("pickImport").onchange = e => importarCsvs(e.target.files);
+
+/* ---------- carregamento ---------- */
+async function carregarFetch() {
+  const res = await Promise.all(ARQS.map(a => fetch(a, { cache: "no-store" }).then(r => r.ok ? r.text() : null).catch(() => null)));
+  if (res[0] == null) return false;
+  ARQS.forEach((a, i) => { if (res[i] != null) state.csv[a] = parseCSV(res[i]); });
+  state.origem = "arquivos da pasta";
+  const pf = await fetch("perfis.csv", { cache: "no-store" }).then(r => r.ok ? r.text() : null).catch(() => null);
+  if (pf) state.perfisCsv = parseCSV(pf).filter(p => p.nome && !chave(p.ativo).startsWith("n"));
+  return true;
+}
+async function carregarArquivos(files) {
+  for (const f of files) {
+    const nome = f.name.toLowerCase();
+    if (ARQS.includes(nome)) state.csv[nome] = parseCSV(await f.text());
+    else if (f.type.startsWith("image/")) state.fotos[f.name] = URL.createObjectURL(f);
+  }
+  if (!state.csv["compras.csv"]) { document.getElementById("fonte").textContent = "Não encontrei compras.csv nos arquivos escolhidos."; return; }
+  document.getElementById("loader").hidden = true;
+  state.origem = "arquivos selecionados";
+  pronto();
+}
+/* ---------- site público: escolher o perfil (sem senha) ---------- */
+const CHAVE_PERFIL = "bolo-de-pote:perfil";
+function escolherPerfil() {
+  const ps = state.perfisCsv;
+  gate("Quem é você?", "Escolha o seu perfil para entrar.", "🧁");
+  const f = document.getElementById("senhaForm");
+  f.hidden = false; f.onsubmit = ev => ev.preventDefault();
+  f.innerHTML = ps.map((p, i) => `<button type="button" class="perfil-btn" data-i="${i}"><b>${esc(p.nome)}</b><span>${esc(p.funcao || "")}</span></button>`).join("");
+  f.querySelectorAll("[data-i]").forEach(b => b.onclick = () => entrarPerfil(ps[+b.dataset.i]));
+}
+function entrarPerfil(p) {
+  try { localStorage.setItem(CHAVE_PERFIL, p.nome); } catch (e) {}
+  document.getElementById("senhaForm").hidden = true; document.getElementById("gate").hidden = true;
+  document.getElementById("conteudo").hidden = false;
+  const eu = document.getElementById("eu"); eu.hidden = false; eu.innerHTML = "👤<span></span>"; eu.querySelector("span").textContent = p.nome;
+  const sair = document.getElementById("btnSair"); sair.hidden = false; sair.textContent = "🔄 Trocar perfil";
+  sair.onclick = () => { try { localStorage.removeItem(CHAVE_PERFIL); } catch (e) {} eu.hidden = true; sair.hidden = true; escolherPerfil(); };
+  document.getElementById("perfis").hidden = false; document.getElementById("btnTrocarSenha").hidden = true;
+  document.querySelector("#perfis .sub").textContent = "Quem usa o dashboard. Só o João cria ou tira perfis: é só pedir para o Claude atualizar o arquivo perfis.csv no GitHub.";
+  document.getElementById("tabPerfis").innerHTML = `<thead><tr><th>Perfil</th><th>Função</th></tr></thead><tbody>` +
+    state.perfisCsv.map(x => `<tr><td><b>${esc(x.nome)}</b>${x.nome === p.nome ? ' <span class="tag">você</span>' : ""}</td><td>${esc(x.funcao)}</td></tr>`).join("") + `</tbody>`;
+  render();
+}
+function pronto() {
+  const falt = ARQS.filter(a => !state.csv[a]);
+  document.getElementById("fonte").textContent = `Dados lidos de ${state.origem}: ${ARQS.filter(a => state.csv[a]).join(", ")}` +
+    (falt.length ? ` · não encontrado: ${falt.join(", ")}` : "");
+  if (window.SITE && SITE.publico) {
+    document.getElementById("btnPasta").hidden = true;
+    document.getElementById("fonte").textContent = "Dados dos arquivos CSV do GitHub · para mudar algo, edite o CSV ou peça para o Claude.";
+  }
+  if (state.perfisCsv && state.perfisCsv.length) {
+    let salvo = null; try { salvo = localStorage.getItem(CHAVE_PERFIL); } catch (e) {}
+    const p = state.perfisCsv.find(x => x.nome === salvo);
+    return p ? entrarPerfil(p) : escolherPerfil();
+  }
+  render();
+}
+document.getElementById("btnPasta").onclick = () => document.getElementById("pickPasta").click();
+document.getElementById("linkArqs").onclick = e => { e.preventDefault(); document.getElementById("pickArqs").click(); };
+document.getElementById("pickPasta").onchange = e => carregarArquivos(e.target.files);
+document.getElementById("pickArqs").onchange = e => carregarArquivos(e.target.files);
+document.getElementById("margem").oninput = () => state.csv["compras.csv"] && render();
+document.getElementById("selSabor").onchange = render;
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => state.csv["compras.csv"] && render(), 150); });
+
+if (window.claude && typeof window.claude.use === "function") iniciarOnline();
+else if (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey) iniciarFirebase();
+else if (window.FIREBASE_CONFIG) { document.getElementById("btnPasta").hidden = true; gate("Falta configurar o Firebase", "Cole os dados do seu projeto do Firebase no arquivo firebase-config.js (o passo a passo está no LEIA-ME).", "🛠️"); }
+else carregarFetch().then(ok => {
+  if (ok) pronto();
+  else {
+    document.getElementById("loader").hidden = false;
+    document.getElementById("fonte").textContent = "Aguardando os CSVs.";
+  }
+});
+</script>
+</body>
+</html>
